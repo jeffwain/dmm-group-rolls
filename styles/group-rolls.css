@@ -1,0 +1,892 @@
+/* ── Roll Request - Tokens ───────────────────────────────────────────────── */
+/* Shared by the Request Roll dialog, its launcher button and the chat card.
+   Values are Tidy 5e's palette. light-dark() follows the color-scheme Foundry
+   sets on each themed window, so each app gets its own light or dark mode. */
+:where(.dmm-roll-request, .dmm-roll-card, .dmm-roll-request-launcher) {
+  /* The primary button: Tidy's theme maroon (dnd5e's maroon). Also outlines
+     the contest line being picked. */
+  --dmm-rr-accent: rgb(116 27 43);
+  --dmm-rr-accent-hover: oklch(from var(--dmm-rr-accent) calc(l * 1.2) calc(c * 1.15) h);
+  --dmm-rr-on-accent: rgb(255 255 255);
+  /* Selections (chips, switch, checkboxes): Tidy's gold-45 with white text in
+     light mode, gold-75 with dark text in dark mode. The dialog's original
+     gold was rgb(201 164 92). */
+  --dmm-rr-highlight: light-dark(rgb(115 99 63), rgb(192 173 129));
+  --dmm-rr-on-highlight: light-dark(rgb(255 255 255), rgb(27 26 22));
+  /* Pinned stars: Tidy's yellow. */
+  --dmm-rr-star: rgb(255 182 42);
+  /* Inline choices in the sentence, and hover borders: Tidy's darkest gold
+     (gold-35) in light mode, its text gold (gold-75) in dark. */
+  --dmm-rr-gold: light-dark(rgb(89 77 49), rgb(192 173 129));
+  --dmm-rr-panel: light-dark(rgb(248 244 241), rgb(26 27 32));
+  --dmm-rr-bar: light-dark(rgb(241 235 232), rgb(22 24 29));
+  --dmm-rr-chip: light-dark(rgb(253 252 252), rgb(37 40 48));
+  --dmm-rr-chip-border: light-dark(rgb(178 178 178), rgb(75 74 68));
+  --dmm-rr-rule: light-dark(rgb(207 210 218), rgb(48 50 54));
+  --dmm-rr-text: light-dark(rgb(22 24 29), rgb(233 236 245));
+  --dmm-rr-muted: light-dark(rgb(75 74 68), rgb(178 178 178));
+  --dmm-rr-faint: light-dark(rgb(122 122 122), rgb(122 122 122));
+  /* A dimmed DC: Tidy's grey-48 for the text and eye, grey-40 for its
+     dotted underline. */
+  --dmm-rr-dim: rgb(122 122 122);
+  --dmm-rr-dim-rule: rgb(102 102 102);
+  /* Ticked actor rows and the picked contest line: Tidy's lighter card. */
+  --dmm-rr-selected-row: light-dark(rgb(253 252 252), rgb(47 50 56));
+  /* Success and failure: Tidy's green-43 / green-65 and red-60, with a
+     brighter red for dark mode. */
+  --dmm-rr-success: light-dark(rgb(55 109 71), rgb(59 165 93));
+  --dmm-rr-fail: light-dark(rgb(154 42 48), rgb(203 49 57));
+  --dmm-rr-radius: 0.25rem;
+}
+
+/* ── Roll Request - Launcher ─────────────────────────────────────────────── */
+/* Sized and placed like dnd5e's #bastion-turn button, which sits below it. */
+.dmm-roll-request-launcher {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  inline-size: var(--players-width, 200px);
+  block-size: 2.5rem;
+  margin-block: 0 0.5rem;
+  border: 1px solid var(--color-border-dark);
+  background: rgb(0 0 0 / 80%);
+  color: var(--color-text-light-highlight);
+  pointer-events: all;
+  cursor: var(--cursor-pointer);
+
+  &:hover {
+    border-color: var(--color-border-highlight-alt);
+    box-shadow: 0 0 10px var(--color-shadow-highlight);
+  }
+}
+
+/* In the players list: Item Piles' "Request Trade" look at rest, dnd5e's
+   bastion button hover, and Foundry's button height. */
+.dmm-roll-request-launcher:where(.is-in-players) {
+  inline-size: 100%;
+  block-size: var(--button-size);
+  margin-block: 0.25rem;
+  border: 1px solid var(--item-piles-border-dark-primary, var(--color-border-dark));
+  background: rgb(60 60 60 / 60%);
+  color: var(--item-piles-text-light-highlight, var(--color-text-light-highlight));
+  font-size: 0.85rem;
+  line-height: inherit;
+
+  &:hover {
+    border-color: var(--color-border-highlight-alt);
+    background: rgb(0 0 0 / 80%);
+    box-shadow: 0 0 10px var(--color-shadow-highlight);
+    color: var(--color-text-light-highlight);
+  }
+}
+
+.dmm-roll-request {
+  /* ── Roll Request - Window ─────────────────────────────────────────────── */
+  .window-content {
+    padding: 0;
+    background: var(--dmm-rr-panel);
+    color: var(--dmm-rr-text);
+    font-size: 0.8125rem;
+  }
+
+  /* Body controls only: the header buttons carry their Font Awesome icon on
+     the button itself, so a font reset there blanks the icon. */
+  :where(.window-content) :is(button, select, input) {
+    font: inherit;
+  }
+
+  /* Foundry sizes every select and text input to the full row at a fixed
+     height; these sit inline, so they take their content's size instead. */
+  :where(.window-content) :where(select, input[type="text"], input[type="search"]) {
+    --input-background-color: var(--dmm-rr-chip);
+    --input-border-color: var(--dmm-rr-chip-border);
+
+    inline-size: auto;
+    block-size: auto;
+    line-height: inherit;
+  }
+
+  :where(.window-content) button {
+    block-size: auto;
+    min-block-size: 0;
+    box-shadow: none;
+  }
+
+  .dmm-roll-request-body {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    block-size: 100%;
+  }
+
+  .dmm-roll-request-main {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    min-block-size: 0;
+  }
+
+  .dmm-roll-request-label {
+    color: var(--dmm-rr-muted);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* ── Roll Request - Tags ───────────────────────────────────────────────── */
+  .dmm-roll-request-tag {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 0.3rem;
+    inline-size: auto;
+    min-block-size: 1.5rem;
+    padding-block: 0.125rem;
+    padding-inline: 0.5rem;
+    border: 1px solid var(--dmm-rr-chip-border);
+    border-radius: var(--dmm-rr-radius);
+    background: var(--dmm-rr-chip);
+    color: var(--dmm-rr-text);
+    font-size: 0.75rem;
+    line-height: 1.2;
+    cursor: var(--cursor-pointer);
+  }
+
+  .dmm-roll-request-tag:where(.is-on, .is-primary) {
+    border-color: var(--dmm-rr-highlight);
+    background: var(--dmm-rr-highlight);
+    color: var(--dmm-rr-on-highlight);
+    font-weight: 600;
+  }
+
+  /* A placeholder in an empty row, not a control. */
+  .dmm-roll-request-tag:where(.is-empty) {
+    border-style: dotted;
+    background: transparent;
+    color: var(--dmm-rr-faint);
+    pointer-events: none;
+  }
+
+  .dmm-roll-request-tag:where(:hover, :focus-visible, :focus-within) {
+    border-color: var(--dmm-rr-gold);
+  }
+
+  .dmm-roll-request-segment {
+    display: inline-flex;
+    overflow: hidden;
+    border: 1px solid var(--dmm-rr-chip-border);
+    border-radius: var(--dmm-rr-radius);
+
+    .dmm-roll-request-tag {
+      border: 0;
+      border-radius: 0;
+    }
+
+    .dmm-roll-request-tag + .dmm-roll-request-tag {
+      border-inline-start: 1px solid var(--dmm-rr-chip-border);
+    }
+  }
+
+  .dmm-roll-request-confirm {
+    align-self: center;
+    padding-inline: 0.5rem;
+    color: var(--dmm-rr-muted);
+  }
+
+  .dmm-roll-request-preset-name {
+    inline-size: 12rem;
+    block-size: 1.875rem;
+    padding-inline: 0.5rem;
+    border: 1px solid var(--dmm-rr-chip-border);
+    font-size: 0.75rem;
+  }
+
+  /* ── Roll Request - Actors ─────────────────────────────────────────────── */
+  .dmm-roll-request-actors {
+    /* The group buttons and the search box share one height. */
+    --dmm-rr-actors-control: 1.75rem;
+
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    overflow-y: auto;
+    padding: 0.625rem;
+    border-inline-end: 1px solid var(--dmm-rr-rule);
+  }
+
+  .dmm-roll-request-actors-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .dmm-roll-request-count {
+    color: var(--dmm-rr-muted);
+    font-size: 0.75rem;
+  }
+
+  .dmm-roll-request-groups {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.25rem;
+
+    .dmm-roll-request-tag {
+      justify-content: center;
+      block-size: var(--dmm-rr-actors-control);
+    }
+  }
+
+  /* Few actors: room for one full-width button per line, with its label. */
+  .dmm-roll-request-groups:where(.is-stacked) {
+    grid-template-columns: minmax(0, 1fr);
+
+    .dmm-roll-request-tag {
+      justify-content: start;
+    }
+  }
+
+  /* Foundry sizes inputs through --input-height, so set both. */
+  .dmm-roll-request-search {
+    --input-height: var(--dmm-rr-actors-control);
+
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: var(--dmm-rr-actors-control);
+    min-block-size: var(--dmm-rr-actors-control);
+    padding-inline: 0.5rem;
+    border: 1px solid var(--dmm-rr-chip-border);
+    font-size: 0.75rem;
+  }
+
+  .dmm-roll-request-actor-list {
+    display: grid;
+    gap: 0.125rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dmm-roll-request-actor {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.25rem;
+    block-size: 1.5rem;
+    margin: 0;
+    padding-inline: 0.25rem;
+    border-radius: var(--dmm-rr-radius);
+
+    /* Foundry draws its checkbox at --checkbox-size, not the box's own size,
+       so shrink that too or the glyph spills out of the row. */
+    input {
+      --checkbox-size: 1rem;
+      --checkbox-checked-color: var(--dmm-rr-highlight);
+      --checkbox-checkmark-color: var(--dmm-rr-on-highlight);
+
+      align-self: center;
+      inline-size: var(--checkbox-size);
+      block-size: var(--checkbox-size);
+      margin: 0;
+    }
+  }
+
+  .dmm-roll-request-actor:where(.is-on) {
+    background: var(--dmm-rr-selected-row);
+  }
+
+  /* The name, then a vehicle or group icon that ticks its members. */
+  .dmm-roll-request-actor-title {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-inline-size: 0;
+  }
+
+  .dmm-roll-request-actor-kind {
+    flex: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--dmm-rr-faint);
+    font-size: 0.6875rem;
+
+    &:where(:hover, :focus-visible) {
+      color: var(--dmm-rr-gold);
+    }
+  }
+
+  .dmm-roll-request-actor-name {
+    overflow: hidden;
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dmm-roll-request-actor-mod {
+    min-inline-size: 2.4em;
+    color: var(--dmm-rr-muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  .dmm-roll-request-pin {
+    padding-inline: 0.25rem;
+    font-size: 0.6875rem;
+    border: 0;
+    background: transparent;
+    color: var(--dmm-rr-faint);
+  }
+
+  .dmm-roll-request-pin:where(.is-on) {
+    color: var(--dmm-rr-star);
+  }
+
+  /* ── Roll Request - Sentence ───────────────────────────────────────────── */
+  /* The request read back as one sentence; its controls are inline words. */
+  /* Type, the sentence, the pickers, Visibility, Resolution: one row each. */
+  .dmm-roll-request-picker {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    min-inline-size: 0;
+  }
+
+  /* The label keeps its column, like the tag rows; only the words wrap. */
+  .dmm-roll-request-sentence {
+    display: flex;
+    gap: 0.75rem;
+    padding-block: 0.5rem;
+    padding-inline: 0.875rem;
+    border-block-end: 1px solid var(--dmm-rr-rule);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+
+    .dmm-roll-request-label {
+      flex: none;
+      inline-size: 4rem;
+      margin-inline-end: 0.375rem;
+      padding-block: 0.375rem;
+    }
+  }
+
+  /* Stretch so each line, and its focus box, spans the column. */
+  .dmm-roll-request-sentence:where(.is-contest) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
+  }
+
+  .dmm-roll-request-words {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3rem;
+    min-inline-size: 0;
+  }
+
+  .dmm-roll-request-contest-line {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.1875rem;
+    padding-inline: 0.375rem;
+    border: 1px solid transparent;
+    border-radius: var(--dmm-rr-radius);
+  }
+
+  .dmm-roll-request-contest-line:where(.is-on) {
+    border-color: var(--dmm-rr-highlight);
+    background: var(--dmm-rr-selected-row);
+  }
+
+  .dmm-roll-request-inline {
+    flex: none;
+    inline-size: auto;
+    block-size: auto;
+    padding-block: 0;
+    padding-inline: 0.125rem;
+    border: 0;
+    border-block-end: 1px dashed var(--dmm-rr-gold);
+    border-radius: 0;
+    background: transparent;
+    color: var(--dmm-rr-gold);
+    font-size: inherit;
+    line-height: inherit;
+    cursor: var(--cursor-pointer);
+
+    option {
+      background: var(--dmm-rr-chip);
+      color: var(--dmm-rr-text);
+    }
+  }
+
+  .dmm-roll-request-number {
+    inline-size: 2.2em;
+    text-align: center;
+  }
+
+  /* Starts the group's scoring choice on a new line of the sentence. */
+  .dmm-roll-request-line-break {
+    flex-basis: 100%;
+    block-size: 0;
+  }
+
+  .dmm-roll-request-eye {
+    padding-block: 0.125rem;
+    padding-inline: 0.25rem;
+    border: 0;
+    background: transparent;
+    color: var(--dmm-rr-gold);
+  }
+
+  /* :is() so this outranks the gold on .dmm-roll-request-inline. */
+  :is(.dmm-roll-request-inline, .dmm-roll-request-eye, label):where(.is-dim) {
+    border-block-end-color: var(--dmm-rr-dim-rule);
+    color: var(--dmm-rr-dim);
+  }
+
+  /* ── Roll Request - Tag Rows ───────────────────────────────────────────── */
+  .dmm-roll-request-tags {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    overflow-y: auto;
+    padding-block: 0.75rem;
+    padding-inline: 0.875rem 0.5rem;
+  }
+
+  .dmm-roll-request-tag-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+
+    > .dmm-roll-request-label {
+      flex: none;
+      inline-size: 4rem;
+      padding-block-start: 0.3125rem;
+    }
+  }
+
+  .dmm-roll-request-tag-list {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .dmm-roll-request-dice-input {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    cursor: text;
+
+    input {
+      inline-size: 4em;
+      min-inline-size: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+    }
+  }
+
+  /* ── Roll Request - Setting Rows ───────────────────────────────────────── */
+  /* Type at the top; Visibility and Resolution under the pickers. */
+  .dmm-roll-request-setting {
+    align-items: center;
+    padding-block: 0.5rem;
+    padding-inline: 0.875rem;
+    border-block-start: 1px solid var(--dmm-rr-rule);
+
+    > .dmm-roll-request-label {
+      padding-block-start: 0;
+    }
+  }
+
+  .dmm-roll-request-setting:where(.is-first) {
+    border-block-start: 0;
+    border-block-end: 1px solid var(--dmm-rr-rule);
+  }
+
+  /* ── Roll Request - Switch ─────────────────────────────────────────────── */
+  .dmm-roll-request-switch {
+    --dmm-rr-switch-track: var(--dmm-rr-chip);
+    --dmm-rr-switch-knob: var(--dmm-rr-faint);
+    --dmm-rr-switch-shift: 0;
+
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    inline-size: auto;
+    margin-inline-start: 0.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--dmm-rr-text);
+    font-size: 0.75rem;
+    cursor: var(--cursor-pointer);
+  }
+
+  .dmm-roll-request-switch[aria-checked="true"] {
+    --dmm-rr-switch-track: var(--dmm-rr-highlight);
+    --dmm-rr-switch-knob: var(--dmm-rr-on-highlight);
+    --dmm-rr-switch-shift: 0.75rem;
+  }
+
+  .dmm-roll-request-switch-track {
+    position: relative;
+    flex: none;
+    inline-size: 1.75rem;
+    block-size: 1rem;
+    border: 1px solid var(--dmm-rr-chip-border);
+    border-radius: 0.5rem;
+    background: var(--dmm-rr-switch-track);
+
+    &::after {
+      position: absolute;
+      inset-block-start: 0.125rem;
+      inset-inline-start: 0.125rem;
+      inline-size: 0.625rem;
+      block-size: 0.625rem;
+      border-radius: 50%;
+      background: var(--dmm-rr-switch-knob);
+      content: "";
+      translate: var(--dmm-rr-switch-shift) 0;
+      transition: translate 120ms ease;
+    }
+  }
+
+  /* ── Roll Request - Footer ─────────────────────────────────────────────── */
+  .dmm-roll-request-footer {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-block: 0.5rem;
+    padding-inline: 0.875rem;
+    border-block-start: 1px solid var(--dmm-rr-rule);
+    background: var(--dmm-rr-bar);
+
+    .dmm-roll-request-note {
+      flex: 1;
+      block-size: 1.875rem;
+      padding-inline: 0.5rem;
+      border: 1px solid var(--dmm-rr-chip-border);
+    }
+
+    button {
+      flex: none;
+      inline-size: auto;
+      min-block-size: 1.875rem;
+      padding-inline: 0.875rem;
+      font-size: 0.8125rem;
+      border: 1px solid var(--dmm-rr-chip-border);
+      border-radius: var(--dmm-rr-radius);
+      background: transparent;
+      color: var(--dmm-rr-text);
+    }
+
+    button:where(:hover, :focus-visible) {
+      border-color: var(--dmm-rr-gold);
+    }
+
+    button:where(.is-primary) {
+      border-color: var(--dmm-rr-accent);
+      background: var(--dmm-rr-accent);
+      color: var(--dmm-rr-on-accent);
+      font-weight: 600;
+    }
+
+    button:where(.is-primary:hover, .is-primary:focus-visible) {
+      border-color: var(--dmm-rr-accent-hover);
+      background: var(--dmm-rr-accent-hover);
+    }
+
+    button:where(:disabled) {
+      opacity: 0.5;
+    }
+  }
+}
+
+.dmm-roll-card {
+  /* ── Roll Card - Layout ────────────────────────────────────────────────── */
+  display: grid;
+  gap: 0.5rem;
+
+  .dmm-roll-card-side + .dmm-roll-card-side {
+    padding-block-start: 0.375rem;
+    border-block-start: 1px solid var(--dmm-rr-chip-border);
+  }
+
+  .dmm-roll-card-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3rem;
+    margin-block-end: 0.375rem;
+    font-weight: 600;
+  }
+
+  .dmm-roll-card-lead {
+    color: var(--dmm-rr-muted);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .dmm-roll-card-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* ── Roll Card - Rows ──────────────────────────────────────────────────── */
+  /* Portrait, name, then the result (or the controls) at the end. */
+  .dmm-roll-card-row {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-block-size: 2rem;
+  }
+
+  .dmm-roll-card-portrait {
+    flex: none;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border: 0;
+    border-radius: var(--dmm-rr-radius);
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .dmm-roll-card-actor {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dmm-roll-card-waiting {
+    color: var(--dmm-rr-muted);
+    font-style: italic;
+  }
+
+  .dmm-roll-card-roll {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: 0;
+    font-size: 0.875rem;
+  }
+
+  /* ── Roll Card - Icon Buttons ──────────────────────────────────────────── */
+  /* Tidy's borderless icon buttons: no border or shadow, a circle on hover
+     (black at 12% in light mode, solid black with a gold glow in dark). */
+  :where(.dmm-roll-card-roll, .dmm-roll-card-retro-open, .dmm-roll-card-retro-button, button.dmm-roll-card-mark) {
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: none;
+    transition: none;
+
+    i {
+      transition: none;
+    }
+
+    /* :focus too, to replace dnd5e's gold focus glow. Foundry puts module CSS
+       in a later layer than the system's, so no extra specificity is needed. */
+    &:where(:hover, :focus):not(:disabled) {
+      background: light-dark(rgb(0 0 0 / 12%), rgb(0 0 0));
+      box-shadow: none;
+      text-shadow: 0 0 0.375rem light-dark(transparent, rgb(192 173 129));
+    }
+  }
+
+  /* ── Roll Card - Result ────────────────────────────────────────────────── */
+  .dmm-roll-card-total {
+    display: inline-flex;
+    flex: none;
+    align-items: baseline;
+    gap: 0.25rem;
+    color: var(--dmm-rr-text);
+    font-size: 1.0625rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  .dmm-roll-card-total:where(.is-hidden, .is-rested) {
+    color: var(--dmm-rr-muted);
+  }
+
+  .dmm-roll-card-total:where(.is-rested) {
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  .dmm-roll-card-adv {
+    color: var(--dmm-rr-muted);
+    font-size: 0.5625rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  /* When the viewer may change the roll, the total is the button that opens
+     the controls. Hovered, a pencil takes the number's place; both share one
+     cell so the button keeps the number's width. */
+  .dmm-roll-card-retro-open {
+    display: grid;
+    place-items: center;
+    min-inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: 0 0.375rem;
+    border-radius: 0.875rem;
+    font-family: inherit;
+    line-height: 1;
+
+    > * {
+      grid-area: 1 / 1;
+    }
+  }
+
+  .dmm-roll-card-total-value {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.25rem;
+  }
+
+  .dmm-roll-card-total-edit {
+    font-size: 0.75rem;
+  }
+
+  .dmm-roll-card-retro-open:where(:hover, :focus-visible) .dmm-roll-card-total-value,
+  .dmm-roll-card-retro-open:where(:not(:hover, :focus-visible)) .dmm-roll-card-total-edit {
+    visibility: hidden;
+  }
+
+  /* ── Roll Card - Controls ──────────────────────────────────────────────── */
+  /* Replace the row while open. Remove (GM) or the portrait, then the name,
+     then the buttons, spaced like the row so the name doesn't move. */
+  .dmm-roll-card-retro {
+    display: none;
+    flex: 1;
+    align-items: center;
+    gap: 0.375rem;
+    min-inline-size: 0;
+  }
+
+  .dmm-roll-card-row:where(.is-retro-open) {
+    > :not(.dmm-roll-card-retro) {
+      display: none;
+    }
+
+    > .dmm-roll-card-retro {
+      display: flex;
+    }
+  }
+
+  .dmm-roll-card-retro-buttons {
+    display: flex;
+    flex: none;
+    gap: 0.125rem;
+  }
+
+  .dmm-roll-card-retro-button {
+    --retro-color: var(--dmm-rr-text);
+
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding: 0;
+    color: var(--retro-color);
+  }
+
+  .dmm-roll-card-retro > .dmm-roll-card-retro-button:first-child {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+
+  .dmm-roll-card-retro-button:where(.is-cancel) {
+    --retro-color: var(--dmm-rr-muted);
+  }
+
+  .dmm-roll-card-retro-button:where(.is-advantage) {
+    --retro-color: var(--dmm-rr-success);
+  }
+
+  .dmm-roll-card-retro-button:where(.is-disadvantage) {
+    --retro-color: var(--dmm-rr-fail);
+  }
+
+  .dmm-roll-card-retro-button:where(.is-active) {
+    border-color: var(--retro-color);
+    background: color-mix(in oklch, var(--retro-color) 22%, transparent);
+  }
+
+  /* ── Roll Card - Marks ─────────────────────────────────────────────────── */
+  /* Only the mark gets a colour. The GM's unlit marks stay grey. */
+  .dmm-roll-card-marks {
+    display: flex;
+    flex: none;
+  }
+
+  .dmm-roll-card-mark {
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--dmm-rr-muted);
+    opacity: 0.45;
+  }
+
+  .dmm-roll-card-mark:where(.is-on) {
+    opacity: 1;
+  }
+
+  .dmm-roll-card-mark:where(.is-success.is-on) {
+    color: var(--dmm-rr-success);
+  }
+
+  .dmm-roll-card-mark:where(.is-fail.is-on) {
+    color: var(--dmm-rr-fail);
+  }
+
+  button.dmm-roll-card-mark:where(:hover, :focus-visible) {
+    opacity: 1;
+  }
+
+  /* ── Roll Card - Footer ────────────────────────────────────────────────── */
+  .dmm-roll-card-summary {
+    display: flex;
+    justify-content: space-between;
+    padding-block: 0.375rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--dmm-rr-radius);
+    background: var(--dmm-rr-bar);
+    font-weight: 600;
+  }
+
+  .dmm-roll-card-summary:where(.is-success) {
+    color: var(--dmm-rr-success);
+  }
+
+  .dmm-roll-card-summary:where(.is-fail) {
+    color: var(--dmm-rr-fail);
+  }
+
+  .dmm-roll-card-note {
+    margin: 0;
+    color: var(--dmm-rr-muted);
+    font-style: italic;
+  }
+}

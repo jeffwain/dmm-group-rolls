@@ -1,0 +1,6 @@
+# Release build output (node tools/build.mjs); module.zip is built by the Release workflow
+dist/
+module.zip
+
+# Foundry writes this while the module folder is in use
+/dmm-group-rolls.lock

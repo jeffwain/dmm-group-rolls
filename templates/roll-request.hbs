@@ -1,0 +1,201 @@
+{{#*inline "rowPartial"}}
+  <li class="dmm-roll-request-actor {{#if on}}is-on{{/if}}" data-uuid="{{uuid}}">
+    <input type="checkbox" id="dmm-rr-{{uuid}}" data-action="toggleActor" {{checked on}}>
+    <span class="dmm-roll-request-actor-title">
+      <label for="dmm-rr-{{uuid}}" class="dmm-roll-request-actor-name">{{name}}</label>
+      {{#if holder}}
+        <button type="button" class="dmm-roll-request-actor-kind" data-action="selectMembers" data-tooltip="{{holder.tooltip}}" aria-label="{{holder.tooltip}}"><i class="{{holder.icon}}" inert></i></button>
+      {{/if}}
+    </span>
+    <span class="dmm-roll-request-actor-mod">{{mod}}</span>
+    <button type="button" class="dmm-roll-request-pin {{#if pinned}}is-on{{/if}}" data-action="pin" aria-label="{{#if pinned}}Unpin{{else}}Pin{{/if}} {{name}}" aria-pressed="{{pinned}}">
+      <i class="{{#if pinned}}fa-solid{{else}}fa-regular{{/if}} fa-star" inert></i>
+    </button>
+  </li>
+{{/inline}}
+{{#*inline "dcField"}}
+  <input id="dmm-roll-request-dc" type="text" name="dc" class="dmm-roll-request-inline dmm-roll-request-number {{#if dcDim}}is-dim{{/if}}" value="{{dc}}" inputmode="numeric" aria-label="DC">
+  {{#if hasDc}}
+    <button type="button" class="dmm-roll-request-eye {{#unless showDc}}is-dim{{/unless}}" data-action="toggleDc" aria-pressed="{{showDc}}"
+      data-tooltip="{{#if showDc}}DC shown to players{{else}}DC hidden from players{{/if}}" aria-label="{{#if showDc}}DC shown to players{{else}}DC hidden from players{{/if}}">
+      <i class="fa-solid {{#if showDc}}fa-eye{{else}}fa-eye-slash{{/if}}" inert></i>
+    </button>
+  {{/if}}
+{{/inline}}
+{{#*inline "tagPartial"}}
+  <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="pick" data-pick="{{pick}}" aria-pressed="{{on}}">{{#if icon}}<i class="{{icon}}" inert></i> {{/if}}{{label}}</button>
+{{/inline}}
+<div class="dmm-roll-request-body">
+  <div class="dmm-roll-request-main">
+    <aside class="dmm-roll-request-actors">
+      <div class="dmm-roll-request-actors-head">
+        <span class="dmm-roll-request-label">Actors</span>
+        <span class="dmm-roll-request-count">{{countLabel}}</span>
+      </div>
+      <div class="dmm-roll-request-groups {{#if stackGroups}}is-stacked{{/if}}">
+        {{#each groupButtons}}
+          <button type="button" class="dmm-roll-request-tag" data-action="selectGroup" data-group="{{group}}" aria-label="{{aria}}" {{#unless ../stackGroups}}data-tooltip="{{label}}"{{/unless}}><i class="{{icon}}" inert></i>{{#if ../stackGroups}} {{label}}{{/if}}</button>
+        {{/each}}
+      </div>
+      <input type="search" name="query" class="dmm-roll-request-search" value="{{query}}" placeholder="Search actors…" aria-label="Search actors">
+      <ul class="dmm-roll-request-actor-list">
+        {{#each actorRows}}{{> rowPartial}}{{/each}}
+      </ul>
+    </aside>
+
+    <section class="dmm-roll-request-picker">
+      <div class="dmm-roll-request-tag-row dmm-roll-request-setting is-first">
+        <span class="dmm-roll-request-label">Type</span>
+        <div class="dmm-roll-request-segment" role="group" aria-label="Roll type">
+          {{#each modes}}
+            <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="setMode" data-mode="{{key}}" aria-pressed="{{on}}">{{label}}</button>
+          {{/each}}
+        </div>
+        <button type="button" class="dmm-roll-request-switch" role="switch" aria-checked="{{includeDc}}" data-action="toggleIncludeDc">
+          <span class="dmm-roll-request-switch-track" aria-hidden="true"></span>
+          Include DC
+        </button>
+      </div>
+
+      {{#if contest}}
+        <div class="dmm-roll-request-sentence is-contest">
+          {{#each sentenceSides}}
+            <div class="dmm-roll-request-contest-line {{#if focused}}is-on{{/if}}">
+              <span class="dmm-roll-request-label">{{lead}}</span>
+              <span class="dmm-roll-request-words">
+                <button type="button" class="dmm-roll-request-inline" data-action="focusSide" data-side="{{index}}">{{who}}</button>
+                <span>{{verb}} {{name}}</span>
+                {{#if hasAbility}}
+                  <select name="ability" class="dmm-roll-request-inline" data-side="{{index}}" aria-label="Ability">
+                    {{#each abilityOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                  </select>
+                {{/if}}
+                <span>{{kind}}</span>
+              </span>
+            </div>
+          {{/each}}
+          <div class="dmm-roll-request-contest-line">
+            <span class="dmm-roll-request-label">Winner</span>
+            <span class="dmm-roll-request-words">
+              <span>Wins by</span>
+              <select name="compare" class="dmm-roll-request-inline" aria-label="Contest wins by">
+                {{#each compareOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+              </select>
+              {{#if includeDc}}
+                <label for="dmm-roll-request-dc" class="{{#unless hasDc}}is-dim{{/unless}}">{{compareDcWord}} DC</label>
+                {{> dcField}}
+              {{/if}}
+            </span>
+          </div>
+        </div>
+      {{else}}
+        <div class="dmm-roll-request-sentence">
+          <span class="dmm-roll-request-label">{{lead}}</span>
+          <span class="dmm-roll-request-words">
+            {{#if includeDc}}
+              <label for="dmm-roll-request-dc" class="{{#unless hasDc}}is-dim{{/unless}}">DC</label>
+              {{> dcField}}
+            {{/if}}
+            <span>{{name}}</span>
+            {{#if hasAbility}}
+              <select name="ability" class="dmm-roll-request-inline" aria-label="Ability">
+                {{#each abilityOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+              </select>
+            {{/if}}
+            <span>{{kind}}</span>
+            {{#if group}}
+              <span>Group needs</span>
+              <input type="text" name="need" class="dmm-roll-request-inline dmm-roll-request-number" value="{{need}}" inputmode="numeric" aria-label="Needed">
+              <span>successes</span>
+              <span class="dmm-roll-request-line-break" aria-hidden="true"></span>
+              <select name="score" class="dmm-roll-request-inline" aria-label="How the group scores">
+                {{#each scoreOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+              </select>
+              {{#if points}}
+                <input type="text" name="step" class="dmm-roll-request-inline dmm-roll-request-number" value="{{step}}" inputmode="numeric" aria-label="Margin over the DC">
+                <span>over the DC</span>
+              {{/if}}
+            {{/if}}
+          </span>
+        </div>
+      {{/if}}
+
+      <div class="dmm-roll-request-tags">
+        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">Save</span><div class="dmm-roll-request-tag-list">
+          {{#each saves}}{{> tagPartial}}{{/each}}
+        </div></div>
+        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">Check</span><div class="dmm-roll-request-tag-list">
+          {{#each checks}}{{> tagPartial}}{{/each}}
+        </div></div>
+        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">Skill</span><div class="dmm-roll-request-tag-list">
+          {{#each skills}}{{> tagPartial}}{{/each}}
+        </div></div>
+        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">Tool</span><div class="dmm-roll-request-tag-list">
+          {{#each tools}}{{> tagPartial}}{{/each}}
+          <select name="moreTool" class="dmm-roll-request-tag {{#if moreToolOn}}is-on{{/if}}" aria-label="All tools">
+            <option value="">More tools…</option>
+            {{#each moreTools}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </div></div>
+        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">Dice</span><div class="dmm-roll-request-tag-list">
+          {{#each dice}}{{> tagPartial}}{{/each}}
+          <label class="dmm-roll-request-tag dmm-roll-request-dice-input {{#if diceOn}}is-on{{/if}}">
+            <i class="fa-solid fa-dice" inert></i>
+            <input type="text" name="diceText" value="{{diceText}}" placeholder="2d6" aria-label="Custom dice formula">
+          </label>
+        </div></div>
+        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">Other</span><div class="dmm-roll-request-tag-list">
+          {{#each others}}{{> tagPartial}}{{/each}}
+        </div></div>
+        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">Presets</span><div class="dmm-roll-request-tag-list">
+          {{#each presets}}
+            <span class="dmm-roll-request-segment">
+              <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="applyPreset" data-preset="{{id}}">{{label}}</button>
+              {{#if confirming}}
+                <span class="dmm-roll-request-confirm">Delete?</span>
+                <button type="button" class="dmm-roll-request-tag" data-action="deletePreset" data-preset="{{id}}">Yes</button>
+                <button type="button" class="dmm-roll-request-tag" data-action="cancelDeletePreset">No</button>
+              {{else}}
+                <button type="button" class="dmm-roll-request-tag" data-action="askDeletePreset" data-preset="{{id}}" aria-label="Delete preset {{label}}"><i class="fa-solid fa-xmark" inert></i></button>
+              {{/if}}
+            </span>
+          {{else}}
+            <span class="dmm-roll-request-tag is-empty">None</span>
+          {{/each}}
+        </div></div>
+      </div>
+
+      <div class="dmm-roll-request-tag-row dmm-roll-request-setting">
+        <span class="dmm-roll-request-label">Visibility</span>
+        <div class="dmm-roll-request-tag-list" role="group" aria-label="Roll visibility">
+          {{#each rollModes}}
+            <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="setRollMode" data-roll-mode="{{key}}" aria-pressed="{{on}}"><i class="{{icon}}" inert></i> {{label}}</button>
+          {{/each}}
+        </div>
+      </div>
+
+      <div class="dmm-roll-request-tag-row dmm-roll-request-setting">
+        <span class="dmm-roll-request-label">Resolution</span>
+        <div class="dmm-roll-request-segment" role="group" aria-label="Resolution">
+          {{#each resolutions}}
+            <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="setResolve" data-resolve="{{key}}" aria-pressed="{{on}}" data-tooltip="{{hint}}">{{label}}</button>
+          {{/each}}
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="dmm-roll-request-footer">
+    <button type="button" data-action="reset">Reset</button>
+    {{#if naming}}
+      <input type="text" name="presetName" class="dmm-roll-request-preset-name" placeholder="{{defaultPresetName}}" aria-label="Preset name">
+      <button type="button" data-action="cancelPreset" aria-label="Cancel"><i class="fa-solid fa-xmark" inert></i></button>
+      <button type="button" data-action="savePreset" aria-label="Save preset"><i class="fa-solid fa-floppy-disk" inert></i></button>
+    {{else}}
+      <button type="button" data-action="startPreset"><i class="fa-solid fa-plus" inert></i> Save preset</button>
+    {{/if}}
+    <label for="dmm-roll-request-note" class="dmm-roll-request-label">Note</label>
+    <input id="dmm-roll-request-note" type="text" name="note" class="dmm-roll-request-note" value="{{note}}" placeholder="Optional flavor text for the roll card">
+    <button type="button" class="is-primary" data-action="request" {{disabled (not canRequest)}}><i class="fa-solid fa-dice-d20" inert></i> Request Roll in Chat</button>
+  </footer>
+</div>

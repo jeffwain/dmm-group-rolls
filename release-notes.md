@@ -1,0 +1,1 @@
+- Roll requests move here from The Dice Monster's Miscellany.

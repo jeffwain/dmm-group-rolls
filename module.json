@@ -1,0 +1,45 @@
+{
+  "id": "dmm-group-rolls",
+  "title": "DMM Group Rolls",
+  "description": "A Request Roll dialog for the GM and a roll card that collects everyone's results: checks, saves, skills, tools, contests and plain dice, with a DC, success marks and reroll or advantage changes on each row.",
+  "authors": [
+    {
+      "name": "jeffwain",
+      "url": "https://github.com/jeffwain/",
+      "flags": {}
+    }
+  ],
+  "license": "LICENSE",
+  "version": "0.0.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.371"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "compatibility": {
+          "minimum": "6.0.6",
+          "verified": "6.1.x"
+        },
+        "type": "system"
+      }
+    ]
+  },
+  "esmodules": [
+    "scripts/module.js"
+  ],
+  "styles": [
+    "styles/group-rolls.css"
+  ],
+  "socket": true,
+  "documentTypes": {
+    "ChatMessage": {
+      "rollRequest": {}
+    }
+  },
+  "url": "https://github.com/jeffwain/dmm-group-rolls",
+  "manifest": "https://github.com/jeffwain/dmm-group-rolls/releases/latest/download/module.json",
+  "bugs": "https://github.com/jeffwain/dmm-group-rolls/issues"
+}

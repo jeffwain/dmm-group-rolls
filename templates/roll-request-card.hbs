@@ -1,0 +1,86 @@
+<div class="dmm-roll-card">
+  {{#each sides as |side|}}
+    <section class="dmm-roll-card-side">
+      <header class="dmm-roll-card-title">
+        <span class="dmm-roll-card-lead">{{side.lead}}</span>
+        {{#if side.dcText}}<span class="dmm-roll-card-dc">{{side.dcText}}</span>{{/if}}
+        <span class="dmm-roll-card-name">{{side.title}}</span>
+      </header>
+      <ol class="dmm-roll-card-rows">
+        {{#each side.rows as |row|}}
+          <li class="dmm-roll-card-row" data-side="{{row.side}}" data-row="{{row.index}}">
+            <img class="dmm-roll-card-portrait" src="{{row.img}}" alt="">
+            <span class="dmm-roll-card-actor">{{row.name}}</span>
+
+            {{#if row.pending}}
+              {{#if row.canRoll}}
+                <button type="button" class="dmm-roll-card-roll" data-action="dmmRollRow" aria-label="Roll" data-tooltip="Roll">
+                  <i class="fa-solid fa-dice-d20" inert></i>
+                </button>
+              {{else}}
+                <span class="dmm-roll-card-waiting">Waiting</span>
+              {{/if}}
+            {{else if row.rested}}
+              <span class="dmm-roll-card-total is-rested"><i class="fa-solid fa-check" inert></i> Rested</span>
+            {{else}}
+              {{#if row.canRetro}}
+                <button type="button" class="dmm-roll-card-total dmm-roll-card-retro-open {{#unless row.visible}}is-hidden{{/unless}}" data-action="dmmRetroOpen" aria-label="Change roll" data-tooltip="Change roll">
+                  <span class="dmm-roll-card-total-value">{{#if row.visible}}{{row.total}}{{#if row.advLabel}}<small class="dmm-roll-card-adv">{{row.advLabel}}</small>{{/if}}{{else}}?{{/if}}</span>
+                  <i class="fa-solid fa-pencil dmm-roll-card-total-edit" inert></i>
+                </button>
+              {{else if row.visible}}
+                <span class="dmm-roll-card-total">
+                  {{row.total}}{{#if row.advLabel}}<small class="dmm-roll-card-adv">{{row.advLabel}}</small>{{/if}}
+                </span>
+              {{else}}
+                <span class="dmm-roll-card-total is-hidden" data-tooltip="Hidden from players">?</span>
+              {{/if}}
+              <span class="dmm-roll-card-marks">
+                {{#each row.marks as |mark|}}
+                  {{#if row.canMark}}
+                    <button type="button" class="dmm-roll-card-mark is-{{mark.kind}} {{#if mark.on}}is-on{{/if}}" data-action="dmmMark" data-mark="{{mark.kind}}" aria-label="{{mark.label}}" data-tooltip="{{mark.label}}">{{#if mark.count}}{{mark.count}}{{else}}<i class="fa-solid {{mark.icon}}" inert></i>{{/if}}</button>
+                  {{else}}
+                    <span class="dmm-roll-card-mark is-{{mark.kind}} is-on">{{#if mark.count}}{{mark.count}}{{else}}<i class="fa-solid {{mark.icon}}" inert></i>{{/if}}</span>
+                  {{/if}}
+                {{/each}}
+              </span>
+              {{#if row.canRetro}}
+                <div class="dmm-roll-card-retro">
+                  {{#if @root.isGM}}
+                    <button type="button" class="dmm-roll-card-retro-button" data-action="dmmRemoveRow" aria-label="Remove character" data-tooltip="Remove character"><i class="fa-solid fa-user-xmark" inert></i></button>
+                  {{else}}
+                    <img class="dmm-roll-card-portrait" src="{{row.img}}" alt="">
+                  {{/if}}
+                  <span class="dmm-roll-card-actor">{{row.name}}</span>
+                  <span class="dmm-roll-card-retro-buttons">
+                    <button type="button" class="dmm-roll-card-retro-button is-cancel" data-action="dmmRetroClose" aria-label="Cancel" data-tooltip="Cancel"><i class="fa-solid fa-xmark" inert></i></button>
+                    <button type="button" class="dmm-roll-card-retro-button" data-action="dmmClear" aria-label="Clear roll" data-tooltip="Clear roll"><i class="fa-solid fa-eraser" inert></i></button>
+                    {{#if row.d20}}
+                      <button type="button" class="dmm-roll-card-retro-button is-advantage {{#if row.advOn}}is-active{{/if}}" data-action="dmmRetro" data-mode="adv" aria-label="Advantage" data-tooltip="Advantage"><i class="fa-solid fa-angles-up" inert></i></button>
+                    {{/if}}
+                    <button type="button" class="dmm-roll-card-retro-button" data-action="dmmRetro" data-mode="reroll" aria-label="Reroll" data-tooltip="Reroll"><i class="fa-solid fa-dice-d20" inert></i></button>
+                    {{#if row.d20}}
+                      <button type="button" class="dmm-roll-card-retro-button is-disadvantage {{#if row.disOn}}is-active{{/if}}" data-action="dmmRetro" data-mode="dis" aria-label="Disadvantage" data-tooltip="Disadvantage"><i class="fa-solid fa-angles-down" inert></i></button>
+                    {{/if}}
+                  </span>
+                </div>
+              {{/if}}
+            {{/if}}
+          </li>
+        {{/each}}
+      </ol>
+    </section>
+  {{/each}}
+
+  {{#if summary}}
+    <footer class="dmm-roll-card-summary is-{{summary.state}}">
+      <span>{{summary.label}}</span><span class="dmm-roll-card-summary-value">{{summary.text}}</span>
+    </footer>
+  {{/if}}
+  {{#if note}}<p class="dmm-roll-card-note">{{note}}</p>{{/if}}
+  {{#if remaining}}
+    <button type="button" class="dmm-roll-card-roll-remaining" data-action="dmmRollRemaining">
+      <i class="fa-solid fa-dice" inert></i> Roll for NPCs
+    </button>
+  {{/if}}
+</div>
