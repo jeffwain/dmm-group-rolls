@@ -59,8 +59,15 @@ export function bestOption(options, modifierOf) {
 
 /** "Arcana", "Arcana or History", "Arcana, Investigation or History". */
 export function orList(names) {
-  if (names.length < 2) return names.join('');
-  return `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
+  return orParts(names).map(p => p.text).join('');
+}
+
+/** orList in pieces, so the names can be styled apart from the commas and "or". */
+export function orParts(names) {
+  return names.flatMap((text, i) => {
+    const sep = i === 0 ? [] : [{ text: i === names.length - 1 ? ' or ' : ', ', name: false }];
+    return [...sep, { text, name: true }];
+  });
 }
 
 /** Whether the pick rolls a d20 the card can give advantage to. */

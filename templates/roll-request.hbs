@@ -36,10 +36,11 @@
       {{#with (lookup preview 0)}}{{> previewWords}}{{/with}}
     {{/if}}
   </div>
-  <button type="button" class="dmm-roll-request-preview-button" data-tooltip="What will a player see?" aria-label="What will a player see?" aria-describedby="dmm-roll-request-preview">
+  <button type="button" class="dmm-roll-request-preview-button {{#if hideType}}is-on{{/if}}" data-tooltip="What will a player see?" aria-label="What will a player see?" aria-describedby="dmm-roll-request-preview">
     <i class="fa-solid fa-user-question" inert></i>
   </button>
 {{/inline}}
+{{#*inline "nameWords"}}{{#each nameParts}}{{#if name}}<span class="dmm-roll-request-picked">{{text}}</span>{{else}}{{text}}{{/if}}{{/each}}{{/inline}}
 {{#*inline "tagPartial"}}
   <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="pick" data-pick="{{pick}}" aria-pressed="{{on}}">{{#if icon}}<i class="{{icon}}" inert></i> {{/if}}{{label}}{{#if removable}}<span class="dmm-roll-request-tag-remove" data-remove data-tooltip="Remove option" aria-hidden="true"><i class="fa-solid fa-xmark" inert></i></span>{{/if}}</button>
 {{/inline}}
@@ -73,11 +74,6 @@
           <span class="dmm-roll-request-switch-track" aria-hidden="true"></span>
           Hide DC
         </button>
-        <button type="button" class="dmm-roll-request-switch" role="switch" aria-checked="{{hideType}}" data-action="toggleHideType"
-          {{#unless typeHideable}}aria-disabled="true" data-tooltip="Only for a single check, save or other d20 roll"{{/unless}}>
-          <span class="dmm-roll-request-switch-track" aria-hidden="true"></span>
-          Hide roll type
-        </button>
       </div>
 
       {{#if contest}}
@@ -87,7 +83,7 @@
               <span class="dmm-roll-request-label">{{lead}}</span>
               <span class="dmm-roll-request-words">
                 <button type="button" class="dmm-roll-request-inline" data-action="focusSide" data-side="{{index}}">{{who}}</button>
-                <span>{{verb}} {{name}}</span>
+                <span class="dmm-roll-request-name">{{verb}} {{> nameWords}}</span>
                 {{#if hasAbility}}
                   <select name="ability" class="dmm-roll-request-inline" data-side="{{index}}" aria-label="Ability">
                     {{#each abilityOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
@@ -120,7 +116,7 @@
               <label for="dmm-roll-request-dc" class="{{#unless hasDc}}is-dim{{/unless}}">DC</label>
               {{> dcField}}
             {{/if}}
-            <span>{{name}}</span>
+            <span class="dmm-roll-request-name">{{> nameWords}}</span>
             {{#if hasAbility}}
               <select name="ability" class="dmm-roll-request-inline" aria-label="Ability">
                 {{#each abilityOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
@@ -128,17 +124,20 @@
             {{/if}}
             <span>{{kind}}</span>
             {{#if group}}
-              <span>Group needs</span>
-              <input type="text" name="need" class="dmm-roll-request-inline dmm-roll-request-number" value="{{need}}" inputmode="numeric" aria-label="Needed">
-              <span>successes</span>
-              <span class="dmm-roll-request-line-break" aria-hidden="true"></span>
-              <select name="score" class="dmm-roll-request-inline" aria-label="How the group scores">
-                {{#each scoreOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-              </select>
-              {{#if points}}
-                <input type="text" name="step" class="dmm-roll-request-inline dmm-roll-request-number" value="{{step}}" inputmode="numeric" aria-label="Margin over the DC">
-                <span>over the DC</span>
-              {{/if}}
+              <span class="dmm-roll-request-clause">
+                <span>Group needs</span>
+                <input type="text" name="need" class="dmm-roll-request-inline dmm-roll-request-number" value="{{need}}" inputmode="numeric" aria-label="Needed">
+                <span>successes</span>
+              </span>
+              <span class="dmm-roll-request-clause">
+                <select name="score" class="dmm-roll-request-inline" aria-label="How the group scores">
+                  {{#each scoreOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                </select>
+                {{#if points}}
+                  <input type="text" name="step" class="dmm-roll-request-inline dmm-roll-request-number" value="{{step}}" inputmode="numeric" aria-label="Margin over the DC">
+                  <span>over the DC</span>
+                {{/if}}
+              </span>
             {{/if}}
           </span>
           {{> previewPartial}}
@@ -197,6 +196,11 @@
             <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="setRollMode" data-roll-mode="{{key}}" aria-pressed="{{on}}"><i class="{{icon}}" inert></i> {{label}}</button>
           {{/each}}
         </div>
+        <button type="button" class="dmm-roll-request-switch" role="switch" aria-checked="{{hideType}}" data-action="toggleHideType"
+          {{#unless typeHideable}}aria-disabled="true" data-tooltip="Only for a single check, save or other d20 roll"{{/unless}}>
+          <span class="dmm-roll-request-switch-track" aria-hidden="true"></span>
+          Hide roll type from players
+        </button>
       </div>
 
       <div class="dmm-roll-request-tag-row dmm-roll-request-setting">

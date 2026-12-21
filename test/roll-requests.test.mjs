@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addToSelection, article, bestOption, canChangeRoll, canHideType, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick, isJudged, isRestPick, margin,
-  marksFor, orList, outcome, parsePick, orderActors, requestToCard, rowSuccesses, sideOptions, signed, togglePick, whoLabel,
+  marksFor, orList, orParts, outcome, parsePick, orderActors, requestToCard, rowSuccesses, sideOptions, signed, togglePick, whoLabel,
 } from '../scripts/rules.js';
 
 test('togglePick: shift-click adds or removes an option, keeping the last', () => {
@@ -36,6 +36,14 @@ test('orList joins option names', () => {
   assert.equal(orList(['Arcana']), 'Arcana');
   assert.equal(orList(['Arcana', 'History']), 'Arcana or History');
   assert.equal(orList(['Arcana', 'Investigation', 'History']), 'Arcana, Investigation or History');
+});
+
+test('orParts marks the names apart from the commas and "or"', () => {
+  assert.deepEqual(orParts(['Nature', 'Perception', 'Persuasion']), [
+    { text: 'Nature', name: true }, { text: ', ', name: false }, { text: 'Perception', name: true },
+    { text: ' or ', name: false }, { text: 'Persuasion', name: true },
+  ]);
+  assert.deepEqual(orParts(['Arcana']), [{ text: 'Arcana', name: true }]);
 });
 
 test('parsePick keeps formulas with colons whole', () => {

@@ -18,6 +18,7 @@
   /* Inline choices in the sentence, and hover borders: Tidy's darkest gold
      (gold-35) in light mode, its text gold (gold-75) in dark. */
   --dmm-rr-gold: light-dark(rgb(89 77 49), rgb(192 173 129));
+  --dmm-rr-gold-light: light-dark( rgb(89 77 49), rgb(226 208 168));
   --dmm-rr-panel: light-dark(rgb(248 244 241), rgb(26 27 32));
   --dmm-rr-bar: light-dark(rgb(241 235 232), rgb(22 24 29));
   --dmm-rr-chip: light-dark(rgb(253 252 252), rgb(37 40 48));
@@ -394,13 +395,22 @@
     padding-inline: 0.5rem;
   }
 
+  /* Every line of the sentence, text and controls alike, is this tall. */
   .dmm-roll-request-words {
+    --dmm-rr-line: 1.3125rem;
+
     display: flex;
     flex: 1;
     flex-wrap: wrap;
-    align-items: center;
+    /*align-items: center;*/
     gap: 0.3rem;
     min-inline-size: 0;
+    padding-block: 0.0625rem;
+    line-height: var(--dmm-rr-line);
+
+    > * {
+      display: inline-flex;
+    }
   }
 
   .dmm-roll-request-contest-line {
@@ -419,16 +429,17 @@
   }
 
   .dmm-roll-request-inline {
+    box-sizing: border-box;
     flex: none;
     inline-size: auto;
-    block-size: auto;
+    block-size: var(--dmm-rr-line);
     padding-block: 0;
     padding-inline: 0.125rem;
     border: 0;
     border-block-end: 1px dashed var(--dmm-rr-gold);
     border-radius: 0;
     background: transparent;
-    color: var(--dmm-rr-gold);
+    color: var(--dmm-rr-gold-light);
     font-size: inherit;
     line-height: inherit;
     cursor: var(--cursor-pointer);
@@ -444,14 +455,31 @@
     text-align: center;
   }
 
-  /* Starts the group's scoring choice on a new line of the sentence. */
-  .dmm-roll-request-line-break {
-    flex-basis: 100%;
-    block-size: 0;
+  /* Plain text, not inline-flex like its neighbours: as flex items the
+     ", " and " or " between names would lose their spaces. */
+  .dmm-roll-request-name {
+    display: block;
+  }
+
+  /* The roll's own name(s) in the sentence: gold, but not a control. */
+  .dmm-roll-request-picked {
+    color: var(--dmm-rr-gold-light);
+  }
+
+  /* A group's "needs N successes" and its scoring choice each wrap as one
+     piece, onto a new line only when they don't fit. */
+  .dmm-roll-request-clause {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.3rem;
   }
 
   .dmm-roll-request-eye {
-    padding-block: 0.125rem;
+    box-sizing: border-box;
+    align-items: center;
+    block-size: var(--dmm-rr-line);
+    padding-block: 0;
     padding-inline: 0.25rem;
     border: 0;
     background: transparent;
@@ -602,6 +630,19 @@
 
     &:where(:hover, :focus-visible) {
       color: var(--dmm-rr-gold);
+    }
+
+    /* Hide roll type is on: players won't see what the roll is. */
+    &:where(.is-on) {
+      color: var(--dmm-rr-star);
+      animation: dmm-rr-preview-glow 1.6s ease-in-out infinite alternate;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dmm-roll-request-preview-button:where(.is-on) {
+      animation: none;
+      filter: drop-shadow(0 0 0.25rem var(--dmm-rr-star));
     }
   }
 
@@ -1026,5 +1067,16 @@
     margin: 0;
     color: var(--dmm-rr-muted);
     font-style: italic;
+  }
+}
+
+/* ── Roll Request - Animations ───────────────────────────────────────────── */
+@keyframes dmm-rr-preview-glow {
+  from {
+    filter: drop-shadow(0 0 0.125rem oklch(from var(--dmm-rr-star) l c h / 0.4));
+  }
+
+  to {
+    filter: drop-shadow(0 0 0.5rem var(--dmm-rr-star));
   }
 }

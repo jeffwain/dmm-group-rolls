@@ -100,12 +100,12 @@ export function pickTitle(pick, ability) {
  * History", "Check"); mixed kinds each carry their own and the kind is empty.
  * One option reads as pickName and pickKind do.
  * @param {string[]} picks
- * @returns {{name: string, kind: string}}
+ * @returns {{name: string, names: string[], kind: string}}
  */
 export function optionsName(picks) {
   const kinds = new Set(picks.map(pickKind));
-  if (kinds.size === 1) return { name: orList(picks.map(pickName)), kind: pickKind(picks[0]) };
-  return { name: orList(picks.map(p => pickTitle(p, null))), kind: '' };
+  const names = kinds.size === 1 ? picks.map(pickName) : picks.map(p => pickTitle(p, null));
+  return { name: orList(names), names, kind: kinds.size === 1 ? pickKind(picks[0]) : '' };
 }
 
 /** One option as the card's chooser names it: "History", or "Dexterity Saving Throw" among mixed kinds. */

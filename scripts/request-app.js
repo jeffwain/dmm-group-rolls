@@ -4,7 +4,7 @@
  * card. Roll, Group Roll and Contested Roll share the same pickers.
  */
 import { MODULE_ID } from './constants.js';
-import { addToSelection, article, canHideType, orderActors, parsePick, togglePick, whoLabel } from './rules.js';
+import { addToSelection, article, canHideType, orderActors, orParts, parsePick, togglePick, whoLabel } from './rules.js';
 import {
   abilities, allTools, bestOptionFor, cardHeading, defaultAbility, DICE, DICE_ICONS, modifierLabel, optionsName, OTHERS, pickTitle,
   ROLL_MODE_OPTIONS, skills, toolLabel, toolsOf,
@@ -195,7 +195,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const { kind, key } = parsePick(side.picks[0]);
     const hasAbility = hasAbilityChoice(side.picks);
     const hasDc = this.#dc() !== null;
-    const { name, kind: kindWord } = optionsName(side.picks);
+    const { name, names, kind: kindWord } = optionsName(side.picks);
     const typeHideable = this.#activeSides().every(s => canHideType(s.picks));
     const presets = this.#presets.map(p => ({ ...p, on: p.id === this.dmmRolls.appliedPreset, confirming: this.dmmRolls.confirm === p.id }));
     const sentenceSides = st.mode === 'contest' ? st.sides.map((s, i) => {
@@ -204,7 +204,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       return {
         index: i, lead: i === 0 ? 'Roll off' : 'vs', focused: st.side === i,
         who: names.length ? whoLabel(names) : 'Pick actors…', verb: names.length > 1 ? 'roll' : 'rolls',
-        name: words.name, kind: sentenceKind(words.kind), hasAbility: hasAbilityChoice(s.picks),
+        nameParts: orParts(words.names), kind: sentenceKind(words.kind), hasAbility: hasAbilityChoice(s.picks),
         abilityOptions: abilities().map(a => ({ ...a, selected: a.key === s.ability })),
       };
     }) : [];
@@ -221,7 +221,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       })(),
       lead: `Roll ${hasDc ? 'a' : article(name)}`,
       dc: st.dc, hasDc, showDc: st.showDc, includeDc: st.includeDc, hideDc: !st.includeDc,
-      name, kind: sentenceKind(kindWord), hasAbility, dcDim: !(hasDc && st.showDc),
+      nameParts: orParts(names), kind: sentenceKind(kindWord), hasAbility, dcDim: !(hasDc && st.showDc),
       abilityOptions: abilities().map(a => ({ ...a, selected: a.key === side.ability })),
       need: st.need, step: st.step, points: st.score === 'points',
       scoreOptions: [{ key: 'count', label: 'in total', selected: st.score === 'count' }, { key: 'points', label: 'one per', selected: st.score === 'points' }],
