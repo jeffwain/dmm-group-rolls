@@ -2,7 +2,7 @@
  * What can be requested, read from dnd5e's CONFIG so homebrew skills and
  * tools show up. Labels and default abilities only; rolling is in rolling.js.
  */
-import { parsePick, signed } from './rules.js';
+import { bestOption, orList, parsePick, signed } from './rules.js';
 
 export const DICE = ['1d2', '1d4', '1d6', '1d8', '1d10', '1d12', '1d20', '1d100'];
 
@@ -93,6 +93,36 @@ export function pickTitle(pick, ability) {
   const withAbility = (kind === 'skill' || kind === 'tool') && ability
     ? `${name} (${(cfg().abilities[ability]?.abbreviation ?? ability).toUpperCase()})` : name;
   return [withAbility, pickKind(pick)].filter(Boolean).join(' ');
+}
+
+/**
+ * Several options in one phrase. Options of one kind share it ("Arcana or
+ * History", "Check"); mixed kinds each carry their own and the kind is empty.
+ * One option reads as pickName and pickKind do.
+ * @param {string[]} picks
+ * @returns {{name: string, kind: string}}
+ */
+export function optionsName(picks) {
+  const kinds = new Set(picks.map(pickKind));
+  if (kinds.size === 1) return { name: orList(picks.map(pickName)), kind: pickKind(picks[0]) };
+  return { name: orList(picks.map(p => pickTitle(p, null))), kind: '' };
+}
+
+/** One option as the card's chooser names it: "History", or "Dexterity Saving Throw" among mixed kinds. */
+export function optionLabel(pick, picks) {
+  return new Set(picks.map(pickKind)).size === 1 ? pickName(pick) : pickTitle(pick, null);
+}
+
+/** "Arcana, Investigation or History Check", "Perception (WIS) Check". */
+export function optionsTitle(picks, ability) {
+  if (picks.length === 1) return pickTitle(picks[0], ability);
+  const { name, kind } = optionsName(picks);
+  return [name, kind].filter(Boolean).join(' ');
+}
+
+/** The option this actor rolls best, each with the actor's own ability. */
+export function bestOptionFor(actor, picks) {
+  return bestOption(picks, p => modifierFor(actor, p, null));
 }
 
 /**

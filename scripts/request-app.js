@@ -4,10 +4,10 @@
  * card. Roll, Group Roll and Contested Roll share the same pickers.
  */
 import { MODULE_ID } from './constants.js';
-import { addToSelection, article, orderActors, parsePick, whoLabel } from './rules.js';
+import { addToSelection, article, orderActors, parsePick, togglePick, whoLabel } from './rules.js';
 import {
-  abilities, allTools, defaultAbility, DICE, DICE_ICONS, modifierLabel, OTHERS, pickKind, pickName, pickTitle,
-  ROLL_MODE_OPTIONS, skills, toolsOf,
+  abilities, allTools, bestOptionFor, defaultAbility, DICE, DICE_ICONS, modifierLabel, optionsName, OTHERS, pickTitle,
+  ROLL_MODE_OPTIONS, skills, toolLabel, toolsOf,
 } from './catalog.js';
 import { CARD_TYPE } from './card.js';
 
@@ -15,7 +15,19 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const PINS_FLAG = 'rollRequestPins';
 const PRESETS_FLAG = 'rollRequestPresets';
 
-const freshSide = (pick, ability) => ({ pick, ability, sel: [] });
+/** picks: the options each actor may roll; usually one, several after shift-clicks. */
+const freshSide = (pick, ability) => ({ picks: [pick], ability, sel: [] });
+
+/** Presets saved before several options were possible hold one `pick`. */
+const normalizeSide = ({ pick, picks, ...rest }) => ({ ...rest, picks: picks?.length ? picks : [pick] });
+
+/** Only a single skill or tool takes a chosen ability; several options each use the actor's own. */
+const hasAbilityChoice = picks => picks.length === 1 && ['skill', 'tool'].includes(parsePick(picks[0]).kind);
+
+/** The actor list's modifier: the pick's, or the best of several options. */
+const sideModifier = (actor, { picks, ability }) => (picks.length === 1
+  ? modifierLabel(actor, picks[0], ability)
+  : modifierLabel(actor, bestOptionFor(actor, picks), null));
 
 /** Actors that hold others: the icon after the name, and what clicking it ticks. */
 const HOLDERS = {
@@ -53,16 +65,14 @@ const membersOf = actor => {
 };
 
 /** The sentence ends on its kind: "Check." and "Saving Throw." take a full stop. */
-const sentenceKind = pick => {
-  const kind = pickKind(pick);
-  return kind === 'Check' || kind === 'Saving Throw' ? `${kind}.` : kind;
-};
+const sentenceKind = kind => (kind === 'Check' || kind === 'Saving Throw' ? `${kind}.` : kind);
 
-/** A skill or tool names its ability ("Perception (WIS)"); anything else names its kind. */
-const presetName = ({ pick, ability }) => {
-  const { kind } = parsePick(pick);
-  if (kind === 'skill' || kind === 'tool') return pickTitle(pick, ability).replace(/ Check$/, '');
-  return pickTitle(pick, null);
+/** A skill or tool names its ability ("Perception (WIS)"); anything else names its kind. Several options join with "or". */
+const presetName = ({ picks, ability }) => {
+  if (picks.length > 1) return optionsName(picks).name;
+  const { kind } = parsePick(picks[0]);
+  if (kind === 'skill' || kind === 'tool') return pickTitle(picks[0], ability).replace(/ Check$/, '');
+  return pickTitle(picks[0], null);
 };
 
 export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -109,7 +119,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     /** Everything this dialog tracks, under one name so none of it collides with ApplicationV2's own properties. */
     this.dmmRolls = {
       draft: RollRequestApp.#initialState(), extra: new Set(), query: '', naming: false,
-      confirm: null, focus: null, appliedPreset: null, stackGroups: false,
+      confirm: null, focus: null, appliedPreset: null, stackGroups: false, shift: false,
     };
   }
 
@@ -168,22 +178,31 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const listed = this.#listedActors().filter(a => !q || a.name.toLowerCase().includes(q));
     const row = a => ({
       uuid: a.uuid, name: a.name, img: a.img, on: sel.has(a.uuid), pinned: pins.has(a.uuid),
-      mod: modifierLabel(a, side.pick, side.ability), holder: HOLDERS[a.type] ?? null,
+      mod: sideModifier(a, side), holder: HOLDERS[a.type] ?? null,
     });
-    const tag = (pick, label, icon) => ({ pick, label, icon, on: side.pick === pick });
+    const multi = side.picks.length > 1;
+    // With several options picked, each picked tag gets an × to take it out.
+    const tag = (pick, label, icon) => {
+      const on = side.picks.includes(pick);
+      return { pick, label, icon, on, removable: multi && on };
+    };
     const selectedActors = side.sel.map(u => fromUuidSync(u)).filter(Boolean);
     const tools = toolsOf(selectedActors);
-    const { kind, key } = parsePick(side.pick);
-    const hasAbility = kind === 'skill' || kind === 'tool';
+    // Tools picked from "More tools…" alongside other options show as tags too.
+    const pickedTools = multi ? side.picks.map(p => parsePick(p)).filter(p => p.kind === 'tool' && !tools.some(t => t.key === p.key))
+      .map(p => ({ key: p.key, label: toolLabel(p.key) })) : [];
+    const { kind, key } = parsePick(side.picks[0]);
+    const hasAbility = hasAbilityChoice(side.picks);
     const hasDc = this.#dc() !== null;
-    const name = pickName(side.pick);
+    const { name, kind: kindWord } = optionsName(side.picks);
     const presets = this.#presets.map(p => ({ ...p, on: p.id === this.dmmRolls.appliedPreset, confirming: this.dmmRolls.confirm === p.id }));
     const sentenceSides = st.mode === 'contest' ? st.sides.map((s, i) => {
       const names = s.sel.map(u => fromUuidSync(u)?.name).filter(Boolean);
+      const words = optionsName(s.picks);
       return {
         index: i, lead: i === 0 ? 'Roll off' : 'vs', focused: st.side === i,
         who: names.length ? whoLabel(names) : 'Pick actors…', verb: names.length > 1 ? 'roll' : 'rolls',
-        name: pickName(s.pick), kind: sentenceKind(s.pick), hasAbility: ['skill', 'tool'].includes(parsePick(s.pick).kind),
+        name: words.name, kind: sentenceKind(words.kind), hasAbility: hasAbilityChoice(s.picks),
         abilityOptions: abilities().map(a => ({ ...a, selected: a.key === s.ability })),
       };
     }) : [];
@@ -199,8 +218,8 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
         return orderActors([...byUuid.keys()], { sel: side.sel, pins: [...pins] }).map(u => row(byUuid.get(u)));
       })(),
       lead: `Roll ${hasDc ? 'a' : article(name)}`,
-      dc: st.dc, hasDc, showDc: st.showDc, includeDc: st.includeDc,
-      name, kind: sentenceKind(side.pick), hasAbility, dcDim: !(hasDc && st.showDc),
+      dc: st.dc, hasDc, showDc: st.showDc, includeDc: st.includeDc, hideDc: !st.includeDc,
+      name, kind: sentenceKind(kindWord), hasAbility, dcDim: !(hasDc && st.showDc),
       abilityOptions: abilities().map(a => ({ ...a, selected: a.key === side.ability })),
       need: st.need, step: st.step, points: st.score === 'points',
       scoreOptions: [{ key: 'count', label: 'in total', selected: st.score === 'count' }, { key: 'points', label: 'one per', selected: st.score === 'points' }],
@@ -211,9 +230,9 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       saves: abilities().map(a => tag(`save:${a.key}`, a.label)),
       checks: abilities().map(a => tag(`check:${a.key}`, a.label)),
       skills: skills().map(s => tag(`skill:${s.key}`, s.label)),
-      tools: tools.map(t => tag(`tool:${t.key}`, t.label)),
-      moreTools: allTools().map(t => ({ ...t, selected: kind === 'tool' && key === t.key })),
-      moreToolOn: kind === 'tool' && !tools.some(t => t.key === key),
+      tools: [...tools, ...pickedTools].map(t => tag(`tool:${t.key}`, t.label)),
+      moreTools: allTools().map(t => ({ ...t, selected: !multi && kind === 'tool' && key === t.key })),
+      moreToolOn: !multi && kind === 'tool' && !tools.some(t => t.key === key),
       dice: DICE.map(d => tag(`dice:${d}`, d, DICE_ICONS[d])),
       diceText: st.diceText, diceOn: kind === 'dice' && !DICE.includes(key),
       others: OTHERS.map(o => tag(`other:${o.key}`, o.label, o.icon)),
@@ -265,6 +284,12 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.addEventListener('input', event => this.#onInput(event));
     this.element.addEventListener('change', event => this.#onChange(event));
     this.element.addEventListener('keydown', event => this.#onKeyDown(event));
+    // A select's change event carries no modifier keys, so note Shift as it's
+    // pressed, or held while the "More tools…" list is opened.
+    this.element.addEventListener('pointerdown', event => { this.dmmRolls.shift = event.shiftKey; });
+    for (const type of ['keydown', 'keyup']) {
+      this.element.addEventListener(type, event => { if (event.key === 'Shift') this.dmmRolls.shift = type === 'keydown'; });
+    }
   }
 
   #onInput(event) {
@@ -285,7 +310,11 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       case 'score': st.score = value; break;
       case 'compare': st.compare = value; break;
       case 'note': st.note = value; return;
-      case 'moreTool': if (value) this.#setPick(`tool:${value}`); break;
+      case 'moreTool':
+        if (!value) break;
+        if (this.dmmRolls.shift) this.#togglePick(`tool:${value}`);
+        else this.#setPick(`tool:${value}`);
+        break;
       case 'diceText': {
         st.diceText = value;
         const formula = value.trim();
@@ -307,10 +336,20 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #setPick(pick) {
     const side = this.#current;
-    side.pick = pick;
+    side.picks = [pick];
     side.ability = defaultAbility(pick) ?? side.ability;
     // In a contest, picking the first roll moves on to the second.
     if (this.dmmRolls.draft.mode === 'contest' && this.dmmRolls.draft.side === 0) this.dmmRolls.draft.side = 1;
+    this.dmmRolls.appliedPreset = null;
+  }
+
+  /** Shift-click: add an option or take one out. Stays on the same contest side, since more may follow. */
+  #togglePick(pick) {
+    const side = this.#current;
+    const before = side.picks;
+    side.picks = togglePick(before, pick);
+    // Back to one option: its default ability, as a plain click would give.
+    if (side.picks.length === 1 && side.picks[0] !== before[0]) side.ability = defaultAbility(side.picks[0]) ?? side.ability;
     this.dmmRolls.appliedPreset = null;
   }
 
@@ -324,7 +363,13 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.render();
   }
 
-  static #onPick(event, target) { this.#setPick(target.dataset.pick); this.render(); }
+  /** Click picks just this roll; shift-click, or a picked tag's ×, adds or removes it as an option. */
+  static #onPick(event, target) {
+    const pick = target.dataset.pick;
+    if (event.shiftKey || event.target.closest('[data-remove]')) this.#togglePick(pick);
+    else this.#setPick(pick);
+    this.render();
+  }
 
   static #onToggleActor(event, target) {
     const uuid = target.closest('[data-uuid]').dataset.uuid;
@@ -385,6 +430,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const preset = this.#presets.find(p => p.id === target.dataset.preset);
     if (!preset) return;
     this.dmmRolls.draft = { ...RollRequestApp.#initialState(), ...foundry.utils.deepClone(preset.snapshot), seeded: true };
+    this.dmmRolls.draft.sides = this.dmmRolls.draft.sides.map(normalizeSide);
     for (const s of this.dmmRolls.draft.sides) for (const u of s.sel) this.dmmRolls.extra.add(u);
     this.dmmRolls.appliedPreset = preset.id;
     this.dmmRolls.confirm = null;
@@ -404,8 +450,9 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onRequest() {
     const st = this.dmmRolls.draft;
     const sides = (st.mode === 'contest' ? st.sides : [st.sides[0]]).map(s => ({
-      pick: s.pick,
-      ability: ['skill', 'tool'].includes(parsePick(s.pick).kind) ? s.ability : null,
+      pick: s.picks[0],
+      picks: s.picks,
+      ability: hasAbilityChoice(s.picks) ? s.ability : null,
       rows: s.sel.map(actor => ({ actor })),
     }));
     if (sides.some(s => !s.rows.length)) return ui.notifications.warn('Pick at least one actor to roll.');

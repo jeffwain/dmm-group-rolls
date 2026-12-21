@@ -7,9 +7,9 @@
 import { MODULE_ID } from './constants.js';
 import {
   article, canChangeRoll, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick, isJudged, isRestPick, marksFor, outcome,
-  rowSuccesses, whoLabel,
+  rowSuccesses, sideOptions, whoLabel,
 } from './rules.js';
-import { pickName, pickTitle } from './catalog.js';
+import { bestOptionFor, modifierLabel, optionLabel, optionsName, optionsTitle } from './catalog.js';
 import { advantageOf, changeAdvantage, rollFor } from './rolling.js';
 import { changeRow, removeRow } from './socket.js';
 
@@ -43,9 +43,13 @@ export function defineCardModel() {
         compare: new StringField({ initial: 'total' }),
         sides: new ArrayField(new SchemaField({
           pick: new StringField({ required: true }),
+          // Options each actor chooses between; empty on a single-roll card.
+          picks: new ArrayField(new StringField()),
           ability: new StringField({ nullable: true, initial: null }),
           rows: new ArrayField(new SchemaField({
             actor: new StringField({ required: true }),
+            // The option this row rolled, when there are several.
+            pick: new StringField({ initial: '' }),
             roll: new ObjectField({ nullable: true, initial: null }),
             done: new BooleanField({ initial: false }),
             override: new StringField({ initial: '' }),
@@ -103,9 +107,11 @@ export function defineCardModel() {
 
     #sideContext(side, s, { isGM, showDc, allRolled }) {
       const dc = effectiveDc(side.pick, this.dc);
-      const title = pickTitle(side.pick, side.ability);
+      const options = sideOptions(side);
+      const multi = options.length > 1;
+      const title = optionsTitle(options, side.ability);
       const dcText = dc != null && showDc && effectiveDc(side.pick, null) == null ? `DC ${dc}` : '';
-      const lead = this.mode === 'contest' ? (s === 0 ? 'Roll off' : 'vs') : `Roll ${dcText ? 'a' : article(pickName(side.pick))}`;
+      const lead = this.mode === 'contest' ? (s === 0 ? 'Roll off' : 'vs') : `Roll ${dcText ? 'a' : article(optionsName(options).name)}`;
       const d20 = isD20Pick(side.pick);
       const rows = side.rows.map((row, r) => {
         const actor = fromUuidSync(row.actor);
@@ -117,10 +123,19 @@ export function defineCardModel() {
         const judged = isJudged({ isGM, visible, rolled, rest, showDc: this.showDc, override: row.override, dc, allRolled });
         const adv = row.roll && d20 ? advantageOf(row.roll) : 'normal';
         const worth = this.mode === 'group' ? rowSuccesses({ total: row.roll?.total ?? null, dc, override: row.override }, this) : 1;
+        const canRoll = !rolled && isOwner;
+        // Each option with this actor's modifier, the best one chosen to start.
+        const best = multi && canRoll ? bestOptionFor(actor, options) : null;
+        const choices = best ? options.map(pick => ({
+          pick, selected: pick === best, label: `${optionLabel(pick, options)} ${modifierLabel(actor, pick, null)}`.trim(),
+        })) : [];
         return {
           side: s, index: r,
           name: actor?.name ?? 'Unknown', img: actor?.img ?? 'icons/svg/mystery-man.svg',
-          pending: !rolled, canRoll: !rolled && isOwner,
+          pending: !rolled, canRoll, choices,
+          // The GM can type in a result, rolled or not; a rest has none.
+          canEdit: isGM && !rest,
+          used: multi && row.pick ? optionLabel(row.pick, options) : '',
           rested: row.done && !row.roll,
           visible, total: row.roll?.total,
           advLabel: adv === 'adv' ? 'ADV' : (adv === 'dis' ? 'DIS' : ''),
@@ -135,7 +150,9 @@ export function defineCardModel() {
         };
       });
       const names = side.rows.map(row => fromUuidSync(row.actor)?.name).filter(Boolean);
-      return { index: s, lead, dcText, title, rows, who: whoLabel(names) };
+      // Only the GM sees a hidden DC, greyed out so it's clear players don't.
+      const dcHidden = !!dcText && !this.showDc;
+      return { index: s, lead, dcText, dcHidden, title, rows, who: whoLabel(names) };
     }
 
     _onRender(element, options) {
@@ -168,22 +185,48 @@ export function defineCardModel() {
     }
 
     static async #onRollRow(event, target) {
-      const { side, row, data, request } = this.#rowOf(target);
+      const { side, row, data } = this.#rowOf(target);
       const actor = fromUuidSync(data?.actor);
       if (!actor?.isOwner || data.roll || data.done) return;
+      const pick = target.closest('.dmm-roll-card-row')?.querySelector('[name="option"]')?.value;
       target.disabled = true;
-      await this.dmmRollRow(side, row, { event });
+      await this.dmmRollRow(side, row, { event, pick });
+    }
+
+    /**
+     * What a row rolls: its pick and ability. With several options, the one
+     * given (the row's chooser), else the one it rolled before, else the
+     * actor's best; each rolled with the actor's own ability.
+     */
+    #requestFor(side, actor, { pick, data } = {}) {
+      const options = sideOptions(side);
+      if (options.length === 1) return { pick: side.pick, ability: side.ability, multi: false };
+      const chosen = [pick, data?.pick].find(p => p && options.includes(p)) ?? bestOptionFor(actor, options);
+      return { pick: chosen, ability: null, multi: true };
+    }
+
+    /**
+     * GM: set a row's result by hand. A rolled row keeps its dice and takes
+     * the new total; an unrolled one gets a plain number, as for dice rolled
+     * at the table.
+     */
+    async dmmSetTotal(side, row, total) {
+      const data = this.sides[side]?.rows[row];
+      if (!game.user.isGM || !data) return;
+      const roll = data.roll ? { ...foundry.utils.deepClone(data.roll), total } : (await new Roll(String(total)).evaluate()).toJSON();
+      return changeRow(this.parent, { side, row, patch: { roll, done: true } });
     }
 
     /** Roll one row for its actor and record it. */
-    async dmmRollRow(side, row, { event } = {}) {
-      const request = this.sides[side];
-      const data = request.rows[row];
+    async dmmRollRow(side, row, { event, pick } = {}) {
+      const data = this.sides[side].rows[row];
       const actor = fromUuidSync(data.actor);
+      const request = this.#requestFor(this.sides[side], actor, { pick });
       const dc = effectiveDc(request.pick, this.dc);
       const roll = await rollFor(actor, request, { dc, rollMode: this.rollMode, event });
       if (!roll) return;
       const patch = roll.rested ? { done: true } : { roll: roll.toJSON(), done: true };
+      if (request.multi) patch.pick = request.pick;
       return changeRow(this.parent, { side, row, patch });
     }
 
@@ -193,8 +236,9 @@ export function defineCardModel() {
       if (!this.#mayChange(actor, data, request)) return;
       const mode = target.dataset.mode;
       if (mode === 'reroll') {
-        const dc = effectiveDc(request.pick, this.dc);
-        const roll = await rollFor(actor, request, { dc, rollMode: this.rollMode, event });
+        const rerolled = this.#requestFor(request, actor, { data });
+        const dc = effectiveDc(rerolled.pick, this.dc);
+        const roll = await rollFor(actor, rerolled, { dc, rollMode: this.rollMode, event });
         if (!roll || roll.rested) return;
         let fresh = roll.toJSON();
         const keepMode = advantageOf(data.roll);
@@ -242,7 +286,8 @@ export function defineCardModel() {
       const { side, row, data, request } = this.#rowOf(target);
       const actor = fromUuidSync(data?.actor);
       if (!this.#mayChange(actor, data, request)) return;
-      const patch = { roll: null, done: false };
+      // Clear the option too, so the next roll can choose again.
+      const patch = { roll: null, done: false, pick: '' };
       if (game.user.isGM) patch.override = '';
       return changeRow(this.parent, { side, row, patch });
     }
@@ -297,8 +342,53 @@ const ROW_MENU = [
   { label: 'Remove Character', icon: 'fa-user-xmark', control: '[data-action="dmmRemoveRow"]' },
 ];
 
+/** The right-clicked row, if it's in this message and the GM may type in its result. */
+const editableRow = target => (menuRow && target.contains(menuRow) && menuRow.dataset.editable != null ? menuRow : null);
+
+/**
+ * Put a number field in place of the row's result. Enter applies it; Escape
+ * or clicking away leaves the result as it was. A re-render also drops it.
+ */
+function openEdit(rowEl, message) {
+  const existing = rowEl.querySelector('.dmm-roll-card-edit');
+  if (existing) return existing.focus();
+  const side = Number(rowEl.dataset.side);
+  const row = Number(rowEl.dataset.row);
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.inputMode = 'numeric';
+  input.className = 'dmm-roll-card-edit';
+  input.setAttribute('aria-label', 'Result');
+  input.value = message.system.sides[side]?.rows[row]?.roll?.total ?? '';
+  const close = () => { input.remove(); rowEl.classList.remove('is-editing'); };
+  input.addEventListener('blur', close);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); return; }
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    // Accept the true minus sign the card shows as well as a hyphen.
+    const text = input.value.trim().replace('\u2212', '-');
+    if (!/^-?\d+$/.test(text)) return ui.notifications.warn('Enter a whole number.');
+    close();
+    message.system.dmmSetTotal(side, row, Number(text));
+  });
+  rowEl.querySelector('.dmm-roll-card-actor')?.after(input);
+  rowEl.classList.add('is-editing');
+  // After the menu has closed, so its click doesn't take focus straight back.
+  requestAnimationFrame(() => { input.focus(); input.select(); });
+}
+
 /** getChatMessageContextOptions: the right-clicked row's actions, in their own group below Delete. */
 export function addRowMenuOptions(app, options) {
+  options.push({
+    label: 'Edit Result', icon: 'fa-solid fa-pen', group: 'dmm-roll-card-row',
+    visible: target => game.user.isGM && !!editableRow(target),
+    onClick: (event, target) => {
+      const message = game.messages.get(target.closest('[data-message-id]')?.dataset.messageId);
+      const rowEl = editableRow(target);
+      if (message && rowEl) openEdit(rowEl, message);
+    },
+  });
   // target is the message element; a row from another message doesn't count.
   const controlIn = (target, control) => (menuRow && target.contains(menuRow) ? menuRow.querySelector(`.dmm-roll-card-retro ${control}`) : null);
   for (const { label, icon, control } of ROW_MENU) {

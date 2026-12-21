@@ -170,6 +170,24 @@
     border-color: var(--dmm-rr-gold);
   }
 
+  /* ── Roll Request - Tag Remove ─────────────────────────────────────────── */
+  /* The × on each picked tag while several options are picked. */
+  .dmm-roll-request-tag-remove {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    margin-inline: 0.0625rem -0.25rem;
+    border-radius: 50%;
+    font-size: 0.625rem;
+    opacity: 0.7;
+
+    &:hover {
+      background: color-mix(in oklch, currentcolor 25%, transparent);
+      opacity: 1;
+    }
+  }
+
   .dmm-roll-request-segment {
     display: inline-flex;
     overflow: hidden;
@@ -617,11 +635,8 @@
     border-block-start: 1px solid var(--dmm-rr-chip-border);
   }
 
+  /* Inline text, so a long title wraps word by word after the lead and DC. */
   .dmm-roll-card-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.3rem;
     margin-block-end: 0.375rem;
     font-weight: 600;
   }
@@ -632,6 +647,11 @@
     font-weight: 400;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+
+  .dmm-roll-card-dc:where(.is-hidden) {
+    color: var(--dmm-rr-dim);
+    font-weight: 400;
   }
 
   .dmm-roll-card-rows {
@@ -668,6 +688,56 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* ── Roll Card - Options ───────────────────────────────────────────────── */
+  /* With several options: a chooser before the roll button, then the option
+     rolled after the name. */
+  /* The option takes up to half the space; the name gets the rest and is cut first. */
+  .dmm-roll-card-actor:where(.is-with-option) {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+  }
+
+  :where(.dmm-roll-card-actor-name, .dmm-roll-card-option) {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dmm-roll-card-option {
+    flex: none;
+    max-inline-size: 50%;
+    color: var(--dmm-rr-muted);
+    font-size: 0.6875rem;
+  }
+
+  .dmm-roll-card-option-select {
+    flex: 0 1 auto;
+    inline-size: auto;
+    min-inline-size: 0;
+    max-inline-size: 9rem;
+    block-size: 1.5rem;
+    padding-block: 0;
+    font-size: 0.75rem;
+  }
+
+  /* ── Roll Card - Edit Result ───────────────────────────────────────────── */
+  /* The GM's field in place of the result, from the row's right-click menu. */
+  .dmm-roll-card-row:where(.is-editing) > :not(.dmm-roll-card-portrait, .dmm-roll-card-actor, .dmm-roll-card-edit) {
+    display: none;
+  }
+
+  .dmm-roll-card-edit {
+    flex: none;
+    inline-size: 3.5rem;
+    block-size: 1.75rem;
+    text-align: center;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
   }
 
   .dmm-roll-card-waiting {

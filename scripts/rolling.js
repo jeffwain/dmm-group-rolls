@@ -40,8 +40,9 @@ export async function rollFor(actor, { pick, ability }, { dc = null, rollMode = 
   switch (kind) {
     case 'save': rolls = await actor.rollSavingThrow({ ...config, ability: key }, dialog, message); break;
     case 'check': rolls = await actor.rollAbilityCheck({ ...config, ability: key }, dialog, message); break;
-    case 'skill': rolls = await actor.rollSkill({ ...config, skill: key, ability }, dialog, message); break;
-    case 'tool': rolls = await actor.rollToolCheck({ ...config, tool: key, ability }, dialog, message); break;
+    // No ability: dnd5e's merge would take a null over the actor's own, so leave the key out.
+    case 'skill': rolls = await actor.rollSkill({ ...config, skill: key, ...(ability ? { ability } : {}) }, dialog, message); break;
+    case 'tool': rolls = await actor.rollToolCheck({ ...config, tool: key, ...(ability ? { ability } : {}) }, dialog, message); break;
     case 'dice': rolls = [await new Roll(key, actor.getRollData()).evaluate()]; break;
     case 'other': {
       if (isRestPick(pick)) {

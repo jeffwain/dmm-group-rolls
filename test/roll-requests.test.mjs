@@ -1,9 +1,42 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addToSelection, article, canChangeRoll, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick, isJudged, isRestPick, margin, marksFor, outcome,
-  parsePick, orderActors, requestToCard, rowSuccesses, signed, whoLabel,
+  addToSelection, article, bestOption, canChangeRoll, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick, isJudged, isRestPick, margin,
+  marksFor, orList, outcome, parsePick, orderActors, requestToCard, rowSuccesses, sideOptions, signed, togglePick, whoLabel,
 } from '../scripts/rules.js';
+
+test('togglePick: shift-click adds or removes an option, keeping the last', () => {
+  assert.deepEqual(togglePick(['skill:arc'], 'skill:inv'), ['skill:arc', 'skill:inv']);
+  assert.deepEqual(togglePick(['skill:arc', 'skill:inv'], 'skill:arc'), ['skill:inv']);
+  assert.deepEqual(togglePick(['skill:arc'], 'skill:arc'), ['skill:arc']);
+  // Skills, tools, checks and saves mix.
+  assert.deepEqual(togglePick(['skill:arc'], 'tool:alchemist'), ['skill:arc', 'tool:alchemist']);
+  assert.deepEqual(togglePick(['save:str'], 'save:dex'), ['save:str', 'save:dex']);
+});
+
+test('togglePick: dice and other rolls replace the options', () => {
+  assert.deepEqual(togglePick(['skill:arc', 'skill:his'], 'dice:1d6'), ['dice:1d6']);
+  assert.deepEqual(togglePick(['other:death'], 'skill:arc'), ['skill:arc']);
+});
+
+test('sideOptions: a card from before multiple options falls back to its pick', () => {
+  assert.deepEqual(sideOptions({ pick: 'skill:prc' }), ['skill:prc']);
+  assert.deepEqual(sideOptions({ pick: 'skill:prc', picks: [] }), ['skill:prc']);
+  assert.deepEqual(sideOptions({ pick: 'skill:arc', picks: ['skill:arc', 'skill:his'] }), ['skill:arc', 'skill:his']);
+});
+
+test('bestOption: highest modifier, first on a tie, unknown modifiers lose', () => {
+  const mods = { 'skill:arc': 3, 'skill:inv': 5, 'skill:his': 5, 'tool:alchemist': null };
+  assert.equal(bestOption(['skill:arc', 'skill:inv', 'skill:his'], p => mods[p]), 'skill:inv');
+  assert.equal(bestOption(['tool:alchemist', 'skill:arc'], p => mods[p]), 'skill:arc');
+  assert.equal(bestOption(['tool:alchemist'], p => mods[p]), 'tool:alchemist');
+});
+
+test('orList joins option names', () => {
+  assert.equal(orList(['Arcana']), 'Arcana');
+  assert.equal(orList(['Arcana', 'History']), 'Arcana or History');
+  assert.equal(orList(['Arcana', 'Investigation', 'History']), 'Arcana, Investigation or History');
+});
 
 test('parsePick keeps formulas with colons whole', () => {
   assert.deepEqual(parsePick('skill:prc'), { kind: 'skill', key: 'prc' });

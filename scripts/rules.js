@@ -16,6 +16,53 @@ export function parsePick(pick) {
   return { kind, key: rest.join(':') };
 }
 
+/** Kinds a request can offer several of, for each roller to choose from. */
+const MULTI_KINDS = new Set(['save', 'check', 'skill', 'tool']);
+
+export function isMultiPick(pick) {
+  return MULTI_KINDS.has(parsePick(pick).kind);
+}
+
+/** A side's options: its picks, or the single pick on cards made before there could be several. */
+export function sideOptions({ pick, picks }) {
+  return picks?.length ? [...picks] : [pick];
+}
+
+/**
+ * Shift-click: add the pick to the options, or take it out. Dice and other
+ * rolls can't be offered alongside anything, so they replace the options.
+ * The last option stays.
+ * @param {string[]} picks
+ * @param {string} pick
+ */
+export function togglePick(picks, pick) {
+  if (!isMultiPick(pick) || !picks.every(isMultiPick)) return [pick];
+  if (!picks.includes(pick)) return [...picks, pick];
+  return picks.length > 1 ? picks.filter(p => p !== pick) : picks;
+}
+
+/**
+ * The option with the highest modifier. The first wins a tie, and one with
+ * no modifier (null) loses to any number.
+ * @param {string[]} options
+ * @param {(pick: string) => number|null} modifierOf
+ */
+export function bestOption(options, modifierOf) {
+  let best = options[0];
+  let bestMod = null;
+  for (const option of options) {
+    const mod = modifierOf(option);
+    if (mod != null && (bestMod == null || mod > bestMod)) { best = option; bestMod = mod; }
+  }
+  return best;
+}
+
+/** "Arcana", "Arcana or History", "Arcana, Investigation or History". */
+export function orList(names) {
+  if (names.length < 2) return names.join('');
+  return `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
+}
+
 /** Whether the pick rolls a d20 the card can give advantage to. */
 export function isD20Pick(pick) {
   const { kind, key } = parsePick(pick);

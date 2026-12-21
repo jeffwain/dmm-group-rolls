@@ -4,6 +4,7 @@
  * row's actor (or is a GM) and applies one change at a time per message.
  */
 import { MODULE_ID } from './constants.js';
+import { sideOptions } from './rules.js';
 
 const CHANNEL = `module.${MODULE_ID}`;
 const queues = new Map();
@@ -62,6 +63,7 @@ async function write(message, { side, row, patch }, user) {
   if (owns) {
     if ('roll' in patch) allowed.roll = patch.roll;
     if ('done' in patch) allowed.done = patch.done;
+    if ('pick' in patch && (patch.pick === '' || sideOptions(sides[side]).includes(patch.pick))) allowed.pick = patch.pick;
   }
   if (foundry.utils.isEmpty(allowed)) return;
   Object.assign(target, allowed);

@@ -3,17 +3,26 @@
     <section class="dmm-roll-card-side">
       <header class="dmm-roll-card-title">
         <span class="dmm-roll-card-lead">{{side.lead}}</span>
-        {{#if side.dcText}}<span class="dmm-roll-card-dc">{{side.dcText}}</span>{{/if}}
+        {{#if side.dcText}}<span class="dmm-roll-card-dc {{#if side.dcHidden}}is-hidden{{/if}}" {{#if side.dcHidden}}data-tooltip="DC hidden from players"{{/if}}>{{#if side.dcHidden}}<i class="fa-solid fa-eye-slash" inert></i> {{/if}}{{side.dcText}}</span>{{/if}}
         <span class="dmm-roll-card-name">{{side.title}}</span>
       </header>
       <ol class="dmm-roll-card-rows">
         {{#each side.rows as |row|}}
-          <li class="dmm-roll-card-row" data-side="{{row.side}}" data-row="{{row.index}}">
+          <li class="dmm-roll-card-row" data-side="{{row.side}}" data-row="{{row.index}}" {{#if row.canEdit}}data-editable{{/if}}>
             <img class="dmm-roll-card-portrait" src="{{row.img}}" alt="">
-            <span class="dmm-roll-card-actor">{{row.name}}</span>
+            {{#if row.used}}
+              <span class="dmm-roll-card-actor is-with-option"><span class="dmm-roll-card-actor-name">{{row.name}}</span><small class="dmm-roll-card-option">{{row.used}}</small></span>
+            {{else}}
+              <span class="dmm-roll-card-actor">{{row.name}}</span>
+            {{/if}}
 
             {{#if row.pending}}
               {{#if row.canRoll}}
+                {{#if row.choices.length}}
+                  <select name="option" class="dmm-roll-card-option-select" aria-label="Roll with">
+                    {{#each row.choices as |choice|}}<option value="{{choice.pick}}" {{#if choice.selected}}selected{{/if}}>{{choice.label}}</option>{{/each}}
+                  </select>
+                {{/if}}
                 <button type="button" class="dmm-roll-card-roll" data-action="dmmRollRow" aria-label="Roll" data-tooltip="Roll">
                   <i class="fa-solid fa-dice-d20" inert></i>
                 </button>
