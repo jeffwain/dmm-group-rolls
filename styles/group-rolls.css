@@ -398,7 +398,7 @@
     display: flex;
     flex: 1;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: 0.3rem;
     min-inline-size: 0;
   }
@@ -574,6 +574,73 @@
     }
   }
 
+  .dmm-roll-request-switch:where([aria-disabled="true"]) {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /* ── Roll Request - Player Preview ─────────────────────────────────────── */
+  /* Hovering or focusing the button lays the card's top line, as players see
+     it, over the sentence. The preview reuses the sentence's classes, so its
+     text lands in the same place; the sentence keeps its space, so nothing
+     moves. The preview lets the pointer through, so the hover holds. */
+  .dmm-roll-request-sentence:where(:not(.dmm-roll-request-preview)) {
+    position: relative;
+  }
+
+  .dmm-roll-request-preview-button {
+    position: relative;
+    flex: none;
+    align-self: flex-start;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--dmm-rr-muted);
+
+    &:where(:hover, :focus-visible) {
+      color: var(--dmm-rr-gold);
+    }
+  }
+
+  /* A contest's lines stack, so the button sits in the top corner. */
+  .dmm-roll-request-sentence:where(.is-contest) {
+    padding-inline-end: 2.5rem;
+
+    > .dmm-roll-request-preview-button {
+      position: absolute;
+      inset-block-start: 0.5rem;
+      inset-inline-end: 0.5rem;
+    }
+  }
+
+  .dmm-roll-request-preview {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .dmm-roll-request-sentence:where(:has(> .dmm-roll-request-preview-button:is(:hover, :focus-visible))) {
+    /* Foundry gives buttons a 0.5s transition on every property, which would
+       keep them visible that long; hide at once. */
+    > :not(.dmm-roll-request-preview, .dmm-roll-request-preview-button) {
+      visibility: hidden;
+
+      &,
+      & * {
+        transition: none;
+      }
+    }
+
+    > .dmm-roll-request-preview {
+      visibility: visible;
+    }
+  }
+
   /* ── Roll Request - Footer ─────────────────────────────────────────────── */
   .dmm-roll-request-footer {
     display: flex;
@@ -649,7 +716,8 @@
     text-transform: uppercase;
   }
 
-  .dmm-roll-card-dc:where(.is-hidden) {
+  /* What players don't see, as the GM sees it. */
+  :where(.dmm-roll-card-dc, .dmm-roll-card-name):where(.is-hidden) {
     color: var(--dmm-rr-dim);
     font-weight: 400;
   }

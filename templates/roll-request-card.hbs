@@ -2,9 +2,10 @@
   {{#each sides as |side|}}
     <section class="dmm-roll-card-side">
       <header class="dmm-roll-card-title">
-        <span class="dmm-roll-card-lead">{{side.lead}}</span>
-        {{#if side.dcText}}<span class="dmm-roll-card-dc {{#if side.dcHidden}}is-hidden{{/if}}" {{#if side.dcHidden}}data-tooltip="DC hidden from players"{{/if}}>{{#if side.dcHidden}}<i class="fa-solid fa-eye-slash" inert></i> {{/if}}{{side.dcText}}</span>{{/if}}
-        <span class="dmm-roll-card-name">{{side.title}}</span>
+        <span class="dmm-roll-card-lead">{{side.heading.lead}}</span>
+        {{#each side.heading.parts as |part|}}
+          <span class="dmm-roll-card-{{part.kind}} {{#if part.hidden}}is-hidden{{/if}}" {{#if part.hidden}}data-tooltip="{{part.tooltip}}"{{/if}}>{{#if part.hidden}}<i class="fa-solid fa-eye-slash" inert></i> {{/if}}{{part.text}}</span>
+        {{/each}}
       </header>
       <ol class="dmm-roll-card-rows">
         {{#each side.rows as |row|}}

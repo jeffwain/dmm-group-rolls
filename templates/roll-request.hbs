@@ -22,6 +22,24 @@
     </button>
   {{/if}}
 {{/inline}}
+{{#*inline "previewWords"}}
+  <span class="dmm-roll-request-label">{{lead}}</span>
+  <span class="dmm-roll-request-words">{{#each parts}}<span>{{text}}</span>{{/each}}</span>
+{{/inline}}
+{{#*inline "previewPartial"}}
+  {{!-- The card's top line as players see it, built like the sentence so it
+        lies exactly over it while the button is hovered or focused. --}}
+  <div id="dmm-roll-request-preview" class="dmm-roll-request-sentence dmm-roll-request-preview {{#if contest}}is-contest{{/if}}">
+    {{#if contest}}
+      {{#each preview}}<div class="dmm-roll-request-contest-line">{{> previewWords}}</div>{{/each}}
+    {{else}}
+      {{#with (lookup preview 0)}}{{> previewWords}}{{/with}}
+    {{/if}}
+  </div>
+  <button type="button" class="dmm-roll-request-preview-button" data-tooltip="What will a player see?" aria-label="What will a player see?" aria-describedby="dmm-roll-request-preview">
+    <i class="fa-solid fa-user-question" inert></i>
+  </button>
+{{/inline}}
 {{#*inline "tagPartial"}}
   <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="pick" data-pick="{{pick}}" aria-pressed="{{on}}">{{#if icon}}<i class="{{icon}}" inert></i> {{/if}}{{label}}{{#if removable}}<span class="dmm-roll-request-tag-remove" data-remove data-tooltip="Remove option" aria-hidden="true"><i class="fa-solid fa-xmark" inert></i></span>{{/if}}</button>
 {{/inline}}
@@ -55,6 +73,11 @@
           <span class="dmm-roll-request-switch-track" aria-hidden="true"></span>
           Hide DC
         </button>
+        <button type="button" class="dmm-roll-request-switch" role="switch" aria-checked="{{hideType}}" data-action="toggleHideType"
+          {{#unless typeHideable}}aria-disabled="true" data-tooltip="Only for a single check, save or other d20 roll"{{/unless}}>
+          <span class="dmm-roll-request-switch-track" aria-hidden="true"></span>
+          Hide roll type
+        </button>
       </div>
 
       {{#if contest}}
@@ -87,6 +110,7 @@
               {{/if}}
             </span>
           </div>
+          {{> previewPartial}}
         </div>
       {{else}}
         <div class="dmm-roll-request-sentence">
@@ -117,6 +141,7 @@
               {{/if}}
             {{/if}}
           </span>
+          {{> previewPartial}}
         </div>
       {{/if}}
 

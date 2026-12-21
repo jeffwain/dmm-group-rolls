@@ -71,6 +71,16 @@ export function isD20Pick(pick) {
   return kind === 'dice' && /^1?d20$/i.test(key);
 }
 
+/**
+ * Whether "Hide roll type" applies: one d20 check, save or other d20 roll.
+ * Several options need their names shown so players can choose, and dice and
+ * rests have no type to hide.
+ */
+export function canHideType(picks) {
+  if (picks.length !== 1) return false;
+  return isD20Pick(picks[0]) && parsePick(picks[0]).kind !== 'dice';
+}
+
 /** Rests have no roll: the row is done when the rest is. */
 export function isRestPick(pick) {
   const { kind, key } = parsePick(pick);

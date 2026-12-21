@@ -4,9 +4,9 @@
  * card. Roll, Group Roll and Contested Roll share the same pickers.
  */
 import { MODULE_ID } from './constants.js';
-import { addToSelection, article, orderActors, parsePick, togglePick, whoLabel } from './rules.js';
+import { addToSelection, article, canHideType, orderActors, parsePick, togglePick, whoLabel } from './rules.js';
 import {
-  abilities, allTools, bestOptionFor, defaultAbility, DICE, DICE_ICONS, modifierLabel, optionsName, OTHERS, pickTitle,
+  abilities, allTools, bestOptionFor, cardHeading, defaultAbility, DICE, DICE_ICONS, modifierLabel, optionsName, OTHERS, pickTitle,
   ROLL_MODE_OPTIONS, skills, toolLabel, toolsOf,
 } from './catalog.js';
 import { CARD_TYPE } from './card.js';
@@ -91,6 +91,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       selectGroup: RollRequestApp.#onSelectGroup,
       toggleDc: RollRequestApp.#onToggleDc,
       toggleIncludeDc: RollRequestApp.#onToggleIncludeDc,
+      toggleHideType: RollRequestApp.#onToggleHideType,
       setResolve: RollRequestApp.#onSetResolve,
       setRollMode: RollRequestApp.#onSetRollMode,
       focusSide: RollRequestApp.#onFocusSide,
@@ -125,7 +126,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static #initialState() {
     return {
-      mode: 'roll', side: 0, dc: '', showDc: false, includeDc: true, resolve: 'chat', rollMode: 'public', note: '', diceText: '',
+      mode: 'roll', side: 0, dc: '', showDc: false, includeDc: true, hideType: false, resolve: 'chat', rollMode: 'public', note: '', diceText: '',
       need: 3, score: 'count', step: 5, compare: 'total',
       sides: [freshSide('skill:prc', 'wis'), freshSide('skill:ath', 'str')],
       seeded: false,
@@ -195,6 +196,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const hasAbility = hasAbilityChoice(side.picks);
     const hasDc = this.#dc() !== null;
     const { name, kind: kindWord } = optionsName(side.picks);
+    const typeHideable = this.#activeSides().every(s => canHideType(s.picks));
     const presets = this.#presets.map(p => ({ ...p, on: p.id === this.dmmRolls.appliedPreset, confirming: this.dmmRolls.confirm === p.id }));
     const sentenceSides = st.mode === 'contest' ? st.sides.map((s, i) => {
       const names = s.sel.map(u => fromUuidSync(u)?.name).filter(Boolean);
@@ -224,6 +226,11 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       need: st.need, step: st.step, points: st.score === 'points',
       scoreOptions: [{ key: 'count', label: 'in total', selected: st.score === 'count' }, { key: 'points', label: 'one per', selected: st.score === 'points' }],
       sentenceSides,
+      typeHideable, hideType: st.hideType && typeHideable,
+      preview: this.#activeSides().map((s, i) => cardHeading({
+        picks: s.picks, ability: s.ability, dc: this.#dc(), showDc: st.showDc, hideType: st.hideType && typeHideable,
+        lead: st.mode === 'contest' ? (i === 0 ? 'Roll off' : 'vs') : null,
+      })),
       // "Wins by total successes at DC 15", "Wins by total result value above DC 15".
       compareDcWord: st.compare === 'successes' ? 'at' : 'above',
       compareOptions: [{ key: 'total', label: 'total result value', selected: st.compare === 'total' }, { key: 'successes', label: 'total successes', selected: st.compare === 'successes' }],
@@ -250,6 +257,12 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (st.mode === 'contest') return st.sides.map(s => presetName(s)).join(' vs ');
     const dc = this.#dc();
     return `${st.mode === 'group' ? 'Group ' : ''}${presetName(st.sides[0])}${dc !== null ? ` DC ${dc}` : ''}`;
+  }
+
+  /** The sides the request will post: both in a contest, else the first. */
+  #activeSides() {
+    const st = this.dmmRolls.draft;
+    return st.mode === 'contest' ? st.sides : [st.sides[0]];
   }
 
   /** The DC the request carries: none when the switch is off or the field isn't a number. */
@@ -405,6 +418,14 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static #onToggleDc() { this.dmmRolls.draft.showDc = !this.dmmRolls.draft.showDc; this.render(); }
+  /** Does nothing while the roll can't hide its type; the switch shows as unavailable. */
+  static #onToggleHideType() {
+    if (!this.#activeSides().every(s => canHideType(s.picks))) return;
+    this.dmmRolls.draft.hideType = !this.dmmRolls.draft.hideType;
+    this.dmmRolls.appliedPreset = null;
+    this.render();
+  }
+
   static #onToggleIncludeDc() { this.dmmRolls.draft.includeDc = !this.dmmRolls.draft.includeDc; this.dmmRolls.appliedPreset = null; this.render(); }
   static #onSetResolve(event, target) { this.dmmRolls.draft.resolve = target.dataset.resolve; this.render(); }
   static #onSetRollMode(event, target) { this.dmmRolls.draft.rollMode = target.dataset.rollMode; this.render(); }
@@ -462,6 +483,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       speaker: { alias: 'Roll Request' },
       system: {
         mode: st.mode, rollMode: st.rollMode, dc, showDc: dc !== null && st.showDc,
+        hideType: st.hideType && sides.every(s => canHideType(s.picks)),
         note: st.note.trim(), need: st.need, score: st.score, step: st.step, compare: st.compare, sides,
       },
     });

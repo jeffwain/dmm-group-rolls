@@ -6,10 +6,10 @@
  */
 import { MODULE_ID } from './constants.js';
 import {
-  article, canChangeRoll, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick, isJudged, isRestPick, marksFor, outcome,
+  canChangeRoll, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick, isJudged, isRestPick, marksFor, outcome,
   rowSuccesses, sideOptions, whoLabel,
 } from './rules.js';
-import { bestOptionFor, modifierLabel, optionLabel, optionsName, optionsTitle } from './catalog.js';
+import { bestOptionFor, cardHeading, modifierLabel, optionLabel } from './catalog.js';
 import { advantageOf, changeAdvantage, rollFor } from './rolling.js';
 import { changeRow, removeRow } from './socket.js';
 
@@ -36,6 +36,8 @@ export function defineCardModel() {
         rollMode: new StringField({ initial: 'public' }),
         dc: new NumberField({ nullable: true, integer: true, initial: null }),
         showDc: new BooleanField({ initial: false }),
+        // Players see only "Roll a d20" (or "Roll 1d20 at DC 15"), not what the check is.
+        hideType: new BooleanField({ initial: false }),
         note: new StringField({ initial: '' }),
         need: new NumberField({ integer: true, min: 0, initial: 3 }),
         score: new StringField({ initial: 'count' }),
@@ -76,9 +78,8 @@ export function defineCardModel() {
 
     async _prepareContext() {
       const isGM = game.user.isGM;
-      const showDc = isGM || this.showDc;
       const allRolled = this.sides.every(side => side.rows.every(row => row.roll || row.done));
-      const sides = this.sides.map((side, s) => this.#sideContext(side, s, { isGM, showDc, allRolled }));
+      const sides = this.sides.map((side, s) => this.#sideContext(side, s, { isGM, allRolled }));
       const plain = this.sides.map(side => side.rows.map(row => this.#plainRow(side, row)));
       let summary = null;
       if (this.mode === 'group' && sides[0]) {
@@ -105,13 +106,14 @@ export function defineCardModel() {
       return { total: row.roll ? row.roll.total : null, dc, override: row.override };
     }
 
-    #sideContext(side, s, { isGM, showDc, allRolled }) {
+    #sideContext(side, s, { isGM, allRolled }) {
       const dc = effectiveDc(side.pick, this.dc);
       const options = sideOptions(side);
       const multi = options.length > 1;
-      const title = optionsTitle(options, side.ability);
-      const dcText = dc != null && showDc && effectiveDc(side.pick, null) == null ? `DC ${dc}` : '';
-      const lead = this.mode === 'contest' ? (s === 0 ? 'Roll off' : 'vs') : `Roll ${dcText ? 'a' : article(optionsName(options).name)}`;
+      const heading = cardHeading({
+        picks: options, ability: side.ability, dc: this.dc, showDc: this.showDc, hideType: this.hideType, isGM,
+        lead: this.mode === 'contest' ? (s === 0 ? 'Roll off' : 'vs') : null,
+      });
       const d20 = isD20Pick(side.pick);
       const rows = side.rows.map((row, r) => {
         const actor = fromUuidSync(row.actor);
@@ -150,9 +152,7 @@ export function defineCardModel() {
         };
       });
       const names = side.rows.map(row => fromUuidSync(row.actor)?.name).filter(Boolean);
-      // Only the GM sees a hidden DC, greyed out so it's clear players don't.
-      const dcHidden = !!dcText && !this.showDc;
-      return { index: s, lead, dcText, dcHidden, title, rows, who: whoLabel(names) };
+      return { index: s, heading, rows, who: whoLabel(names) };
     }
 
     _onRender(element, options) {

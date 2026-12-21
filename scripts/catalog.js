@@ -2,7 +2,7 @@
  * What can be requested, read from dnd5e's CONFIG so homebrew skills and
  * tools show up. Labels and default abilities only; rolling is in rolling.js.
  */
-import { bestOption, orList, parsePick, signed } from './rules.js';
+import { article, bestOption, canHideType, effectiveDc, orList, parsePick, signed } from './rules.js';
 
 export const DICE = ['1d2', '1d4', '1d6', '1d8', '1d10', '1d12', '1d20', '1d100'];
 
@@ -118,6 +118,42 @@ export function optionsTitle(picks, ability) {
   if (picks.length === 1) return pickTitle(picks[0], ability);
   const { name, kind } = optionsName(picks);
   return [name, kind].filter(Boolean).join(' ');
+}
+
+/**
+ * The top line of a card side: a lead, then the name and DC in reading order.
+ * "Roll a DC 15 Perception Check", "Roll 2d8 at DC 12", and with the type
+ * hidden from players, "Roll 1d20 at DC 15" or "Roll a d20".
+ * The GM sees what's hidden from players, flagged `hidden` to grey it out.
+ * A death save's DC 10 and rests' lack of one aren't shown.
+ * @param {{picks: string[], ability?: string|null, dc?: number|null, showDc?: boolean,
+ *   hideType?: boolean, lead?: string|null, isGM?: boolean}} side
+ *   lead: a contest's "Roll off" or "vs" in place of "Roll".
+ * @returns {{lead: string, parts: {kind: 'name'|'dc', text: string, hidden: boolean, tooltip: string}[]}}
+ */
+export function cardHeading({ picks, ability = null, dc = null, showDc = false, hideType = false, lead = null, isGM = false }) {
+  const pick = picks[0];
+  const ownDc = Number.isFinite(dc) && effectiveDc(pick, null) == null ? dc : null;
+  const dcShown = ownDc != null && (isGM || showDc);
+  const dcHidden = !showDc;
+  const typeHidden = hideType && canHideType(picks);
+  const { kind, key } = parsePick(pick);
+  const dcTip = 'DC hidden from players';
+  const atDc = () => ({ kind: 'dc', text: `at DC ${ownDc}`, hidden: dcHidden, tooltip: dcTip });
+
+  if (typeHidden && !isGM) {
+    return dcShown
+      ? { lead: lead ?? 'Roll', parts: [{ kind: 'name', text: '1d20', hidden: false, tooltip: '' }, atDc()] }
+      : { lead: lead ?? 'Roll a', parts: [{ kind: 'name', text: 'd20', hidden: false, tooltip: '' }] };
+  }
+  if (kind === 'dice' && picks.length === 1) {
+    return { lead: lead ?? 'Roll', parts: [{ kind: 'name', text: key, hidden: false, tooltip: '' }, ...(dcShown ? [atDc()] : [])] };
+  }
+  const name = { kind: 'name', text: optionsTitle(picks, ability), hidden: typeHidden, tooltip: 'Roll type hidden from players' };
+  return {
+    lead: lead ?? `Roll ${dcShown ? 'a' : article(optionsName(picks).name)}`,
+    parts: [...(dcShown ? [{ kind: 'dc', text: `DC ${ownDc}`, hidden: dcHidden, tooltip: dcTip }] : []), name],
+  };
 }
 
 /** The option this actor rolls best, each with the actor's own ability. */

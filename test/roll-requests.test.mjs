@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addToSelection, article, bestOption, canChangeRoll, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick, isJudged, isRestPick, margin,
+  addToSelection, article, bestOption, canChangeRoll, canHideType, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick, isJudged, isRestPick, margin,
   marksFor, orList, outcome, parsePick, orderActors, requestToCard, rowSuccesses, sideOptions, signed, togglePick, whoLabel,
 } from '../scripts/rules.js';
 
@@ -201,4 +201,12 @@ test('canChangeRoll: the GM always; players only for their own actors, and only 
   assert.equal(canChangeRoll({ ...row, isGM: true, allowReroll: false }), true);
   assert.equal(canChangeRoll({ ...row, rolled: false }), false);
   assert.equal(canChangeRoll({ ...row, rest: true }), false);
+});
+
+test('canHideType: one d20 roll only', () => {
+  assert.equal(canHideType(['skill:prc']), true);
+  assert.equal(canHideType(['other:death']), true);
+  assert.equal(canHideType(['skill:prc', 'skill:arc']), false);
+  assert.equal(canHideType(['dice:1d20']), false);
+  assert.equal(canHideType(['other:short']), false);
 });
