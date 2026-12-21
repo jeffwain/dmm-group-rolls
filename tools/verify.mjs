@@ -51,7 +51,7 @@ else {
   console.log(`${templates.length} templates compiled`);
 }
 
-// 4. Stylelint, with the nearest config above the repo (Jeff's Q:\web one).
+// 4. Stylelint, with the nearest config at or above the repo; skipped if none.
 function findConfig(dir) {
   for (let d = dir; ; d = path.dirname(d)) {
     for (const name of ['.stylelintrc.json', '.stylelintrc', 'stylelint.config.mjs', 'stylelint.config.js']) {
