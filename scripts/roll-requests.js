@@ -1,8 +1,8 @@
 /**
  * Roll requests: the GM's Request Roll dialog and the chat card it posts.
  */
-import { MODULE_ID } from './constants.js';
-import { addRowMenuOptions, CARD_TYPE, defineCardModel, REROLL_SETTING } from './card.js';
+import { MODULE_ID, REROLL_SETTING } from './constants.js';
+import { addRowMenuOptions, CARD_TYPE, defineCardModel } from './card.js';
 import { defaultAbility } from './catalog.js';
 import { placeLauncher } from './launcher.js';
 import { RollRequestApp } from './request-app.js';

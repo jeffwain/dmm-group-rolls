@@ -32,10 +32,9 @@ Rolling a regular check, save, etc for any number of actors.
 - Roll a Check with your Mason's Tools
 
 ### Group roll
-Roll as a group trying to meet a certain number of successes or a total roll value.
+Roll as a group trying to meet a certain number of successes.
 - Roll a Stealth Check at DC 12, needing 3 successes across the group.
 - Roll an Arcana Check at DC 15, needing 5 successes across the group, each additional +5 above the DC adds 1 to the total successes.
-- Roll a Charisma Saving Throw, needing a total of 40 across all rolls.
 
 ### Contested Roll
 Roll between two sets of actors.
@@ -45,9 +44,11 @@ Roll between two sets of actors.
 ## 3. Set the Roll Criteria
 For each roll you can optionally set success criteria:
 - DC of the roll, either visible to players or hidden _(all rolls)_
-- Number of successes needed _(group and contested rolls)_
-- For # of successes, the threshold at which additional successes are counted, for example each +10 above counts as an additional success _(group and contested rolls)_
-- Total value of the final rolls needed _(group and contested rolls)_
+- Number of successes needed _(group rolls)_
+- The threshold at which additional successes are counted, for example each +10 above counts as an additional success _(group rolls)_
+- Whether the highest total or the most successes wins _(contested rolls)_
+
+Without a DC, a roll decided by successes waits for the GM to mark each row.
 
 ## 4. Set the Roll Type
 The available roll types are as follows:
@@ -80,7 +81,9 @@ Hovering over the roll result or right clicking a roll row shows you controls to
 - Reroll the die
 - Roll retroactively at advantage
 - Roll retroactively at disadvantage
-- Delete the actor from the roll
+- Delete the actor from the roll. Right-click works on actors who haven't rolled yet, too.
+
+Rests and death saves can't be changed from the card, because rolling one updates the actor straight away.
 
 ## Settings
 

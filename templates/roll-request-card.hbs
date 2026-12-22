@@ -84,7 +84,7 @@
 
   {{#if summary}}
     <footer class="dmm-roll-card-summary is-{{summary.state}}">
-      <span>{{summary.label}}</span><span class="dmm-roll-card-summary-value">{{summary.text}}</span>
+      <span>{{summary.label}}</span>{{#if summary.text}}<span class="dmm-roll-card-summary-value">{{summary.text}}</span>{{/if}}
     </footer>
   {{/if}}
   {{#if note}}<p class="dmm-roll-card-note">{{note}}</p>{{/if}}

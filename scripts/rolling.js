@@ -3,7 +3,7 @@
  * no chat message of their own: the result lives on the request card. Also
  * the after-the-fact changes (advantage, disadvantage, reroll).
  */
-import { parsePick, isRestPick } from './rules.js';
+import { finalResults, isRestPick, keepResult, parsePick } from './rules.js';
 
 /** Who sees the 3D dice, by the card's roll mode. */
 function audience(rollMode) {
@@ -51,7 +51,7 @@ export async function rollFor(actor, { pick, ability }, { dc = null, rollMode = 
       }
       if (key === 'death') rolls = await actor.rollDeathSave(config, dialog, message);
       else if (key === 'conc') rolls = await actor.rollConcentration(config, dialog, message);
-      else if (key === 'init') rolls = [await rollInitiative(actor)];
+      else if (key === 'init') rolls = [await actor.getInitiativeRoll()?.evaluate()];
       break;
     }
   }
@@ -61,21 +61,19 @@ export async function rollFor(actor, { pick, ability }, { dc = null, rollMode = 
   return roll;
 }
 
-/** Roll initiative and, if the actor is in the current combat, set it there. */
-async function rollInitiative(actor) {
-  const roll = actor.getInitiativeRoll();
-  await roll.evaluate();
+/** Set the actor's initiative in the current combat, if it's in it; null clears it. */
+export async function setInitiative(actor, total) {
   const combatants = game.combat?.combatants.filter(c => c.actor === actor) ?? [];
   for (const c of combatants) {
-    if (c.isOwner) await c.update({ initiative: roll.total });
+    if (c.isOwner) await c.update({ initiative: total });
   }
-  return roll;
 }
 
 /**
  * Change a d20 roll to advantage ('adv'), disadvantage ('dis') or back to a
  * single die ('normal'), keeping the dice already rolled. A second d20 is
- * rolled only when the roll has just one.
+ * rolled only when the roll has just one, with the first's modifiers (a
+ * minimum from Reliable Talent, Halfling Luck's reroll).
  * @param {object} rollData  A serialized roll.
  * @param {'adv'|'dis'|'normal'} mode
  * @param {string} rollMode  The card's roll mode, for who sees the new die.
@@ -85,21 +83,15 @@ export async function changeAdvantage(rollData, mode, rollMode) {
   const roll = Roll.fromData(rollData);
   const die = roll.dice.find(d => d.faces === 20);
   if (!die) return roll;
-  const final = () => die.results.filter(r => !r.rerolled);
-  if (mode !== 'normal' && final().length < 2) {
-    const extra = await new Roll('1d20').evaluate();
-    await showDice(extra, rollMode);
-    die.results.push({ result: extra.total, active: true });
-  }
-  const results = final();
-  for (const r of results) { r.active = true; delete r.discarded; }
-  let keep = results[0];
-  if (mode === 'adv') keep = results.reduce((a, b) => (b.result > a.result ? b : a));
-  if (mode === 'dis') keep = results.reduce((a, b) => (b.result < a.result ? b : a));
-  for (const r of results) if (r !== keep) { r.active = false; r.discarded = true; }
-
-  die.number = mode === 'normal' ? 1 : results.length;
   die.modifiers = die.modifiers.filter(m => !/^(adv|dis|kh|kl)/.test(m));
+  if (mode !== 'normal' && finalResults(die.results).length < 2) {
+    const extra = await new Roll(`1d20${die.modifiers.join('')}`).evaluate();
+    await showDice(extra, rollMode);
+    die.results.push(...extra.dice[0].results);
+  }
+  keepResult(die.results, mode);
+
+  die.number = mode === 'normal' ? 1 : finalResults(die.results).length;
   if (mode !== 'normal') die.modifiers.push(mode === 'adv' ? 'kh' : 'kl');
   const ADV = CONFIG.Dice.D20Roll.ADV_MODE;
   const advantageMode = mode === 'adv' ? ADV.ADVANTAGE : (mode === 'dis' ? ADV.DISADVANTAGE : ADV.NORMAL);

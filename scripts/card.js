@@ -4,24 +4,31 @@
  * the card. Hovering a result offers advantage, disadvantage and a reroll;
  * the GM can mark any row a success or failure by hand.
  */
-import { MODULE_ID } from './constants.js';
+import { MODULE_ID, REROLL_SETTING } from './constants.js';
 import {
-  canChangeRoll, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick, isJudged, isRestPick, marksFor, outcome,
-  rowSuccesses, sideOptions, whoLabel,
+  canChangeRoll, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick, isDeathPick, isFinalPick, isJudged, isRestPick,
+  marksFor, outcome, parsePick, rowIndex, rowSuccesses, showContestScores, sideOptions, whoLabel,
 } from './rules.js';
 import { bestOptionFor, cardHeading, modifierLabel, optionLabel } from './catalog.js';
-import { advantageOf, changeAdvantage, rollFor } from './rolling.js';
-import { changeRow, removeRow } from './socket.js';
+import { advantageOf, changeAdvantage, rollFor, setInitiative } from './rolling.js';
+import { canRecord, changeRow, removeRow } from './socket.js';
 
 export const CARD_TYPE = `${MODULE_ID}.rollRequest`;
 
-/** World setting: players may clear, reroll and change advantage on their own rows. */
-export const REROLL_SETTING = 'allowPlayerReroll';
 const allowReroll = () => game.settings.get(MODULE_ID, REROLL_SETTING);
 
 const MARKS = {
   success: { kind: 'success', icon: 'fa-check', label: 'Mark success' },
   fail: { kind: 'fail', icon: 'fa-xmark', label: 'Mark failure' },
+};
+
+/** Rows this client is rolling now, so a second click or a re-rendered button can't roll one twice. */
+const rolling = new Set();
+
+/** Why a roll-off or group roll has no result yet. */
+const pendingLabel = (allRolled, isGM) => {
+  if (!allRolled) return 'Waiting on rolls';
+  return isGM ? 'Mark each roll as a success or failure' : 'Waiting on the GM';
 };
 
 /** Built in init: dnd5e's base class exists by then. */
@@ -86,15 +93,17 @@ export function defineCardModel() {
         const r = groupResult(plain[0], { need: this.need, score: this.score, step: this.step });
         const unit = `success${r.need === 1 ? '' : 'es'}`;
         summary = { text: `${r.value} of ${r.need} ${unit}`, state: r.passed === true ? 'success' : (r.passed === false ? 'fail' : 'pending'),
-          label: r.passed === true ? 'The group succeeds' : (r.passed === false ? 'The group fails' : 'Waiting on rolls') };
-        if (!isGM && !this.showDc) summary = null;
+          label: r.passed === true ? 'The group succeeds' : (r.passed === false ? 'The group fails' : pendingLabel(allRolled, isGM)) };
+        if (!isGM && (!this.showDc || this.rollMode !== 'public')) summary = null;
       }
       if (this.mode === 'contest' && sides.length === 2) {
         const r = contestResult(plain, this.compare);
         const names = sides.map(s => s.who);
-        summary = { text: `${r.values[0]} vs ${r.values[1]}`,
+        const hiddenDc = !this.showDc && plain.some(rows => rows.some(row => row.dc != null));
+        const scores = showContestScores({ isGM, hiddenDc, compare: this.compare, pending: r.pending });
+        summary = { text: scores ? `${r.values[0]} vs ${r.values[1]}` : '',
           state: r.pending ? 'pending' : 'success',
-          label: r.pending ? 'Waiting on rolls' : (r.winner === 'tie' ? 'Tie' : r.winner === 'none' ? 'Nobody wins' : `${names[r.winner]} win${sides[r.winner].rows.length > 1 ? '' : 's'}`) };
+          label: r.pending ? pendingLabel(allRolled, isGM) : (r.winner === 'tie' ? 'Tie' : r.winner === 'none' ? 'Nobody wins' : `${names[r.winner]} win${sides[r.winner].rows.length > 1 ? '' : 's'}`) };
         if (!isGM && this.rollMode !== 'public') summary = null;
       }
       const remaining = isGM && this.sides.some(side => side.rows.some(row => !row.roll && !row.done));
@@ -122,7 +131,10 @@ export function defineCardModel() {
         const rolled = !!row.roll || row.done;
         const ok = outcome({ total: row.roll?.total ?? null, dc, override: row.override });
         const rest = isRestPick(side.pick);
-        const judged = isJudged({ isGM, visible, rolled, rest, showDc: this.showDc, override: row.override, dc, allRolled });
+        const final = isFinalPick(side.pick);
+        // With the roll type hidden, an instant mark would say it's a death save.
+        const knownDc = isDeathPick(side.pick) && !this.hideType;
+        const judged = isJudged({ isGM, visible, rolled, rest, showDc: this.showDc, override: row.override, knownDc, allRolled });
         const adv = row.roll && d20 ? advantageOf(row.roll) : 'normal';
         const worth = this.mode === 'group' ? rowSuccesses({ total: row.roll?.total ?? null, dc, override: row.override }, this) : 1;
         const canRoll = !rolled && isOwner;
@@ -135,13 +147,13 @@ export function defineCardModel() {
           side: s, index: r,
           name: actor?.name ?? 'Unknown', img: actor?.img ?? 'icons/svg/mystery-man.svg',
           pending: !rolled, canRoll, choices,
-          // The GM can type in a result, rolled or not; a rest has none.
-          canEdit: isGM && !rest,
+          // The GM can type in a result, rolled or not.
+          canEdit: isGM && !final,
           used: multi && row.pick ? optionLabel(row.pick, options) : '',
           rested: row.done && !row.roll,
           visible, total: row.roll?.total,
           advLabel: adv === 'adv' ? 'ADV' : (adv === 'dis' ? 'DIS' : ''),
-          canRetro: canChangeRoll({ isGM, isOwner, rolled: !!row.roll, rest, allowReroll: allowReroll() }),
+          canRetro: canChangeRoll({ isGM, isOwner, rolled: !!row.roll, final, allowReroll: allowReroll() }),
           d20, advOn: adv === 'adv', disOn: adv === 'dis',
           canMark: isGM,
           marks: marksFor({ isGM, judged, ok }).map(kind => ({
@@ -190,7 +202,10 @@ export function defineCardModel() {
       if (!actor?.isOwner || data.roll || data.done) return;
       const pick = target.closest('.dmm-roll-card-row')?.querySelector('[name="option"]')?.value;
       target.disabled = true;
-      await this.dmmRollRow(side, row, { event, pick });
+      let recorded = false;
+      try { recorded = await this.dmmRollRow(side, row, { event, pick }); }
+      // Cancelled, refused or failed: nothing re-renders the card, so give the button back.
+      finally { if (!recorded) target.disabled = false; }
     }
 
     /**
@@ -212,54 +227,70 @@ export function defineCardModel() {
      */
     async dmmSetTotal(side, row, total) {
       const data = this.sides[side]?.rows[row];
-      if (!game.user.isGM || !data) return;
+      if (!game.user.isGM || !data || isFinalPick(this.sides[side].pick)) return;
       const roll = data.roll ? { ...foundry.utils.deepClone(data.roll), total } : (await new Roll(String(total)).evaluate()).toJSON();
-      return changeRow(this.parent, { side, row, patch: { roll, done: true } });
+      await this.#syncInitiative(side, fromUuidSync(data.actor), total);
+      return changeRow(this.parent, { side, row, actor: data.actor, patch: { roll, done: true } });
     }
 
-    /** Roll one row for its actor and record it. */
+    /** Keep the combat tracker on the card's initiative; null when it's cleared. */
+    async #syncInitiative(side, actor, total) {
+      const { kind, key } = parsePick(this.sides[side].pick);
+      if (actor && kind === 'other' && key === 'init') await setInitiative(actor, total);
+    }
+
+    /** Roll one row for its actor and record it. Resolves to whether there was a result to record. */
     async dmmRollRow(side, row, { event, pick } = {}) {
       const data = this.sides[side].rows[row];
-      const actor = fromUuidSync(data.actor);
-      const request = this.#requestFor(this.sides[side], actor, { pick });
-      const dc = effectiveDc(request.pick, this.dc);
-      const roll = await rollFor(actor, request, { dc, rollMode: this.rollMode, event });
-      if (!roll) return;
-      const patch = roll.rested ? { done: true } : { roll: roll.toJSON(), done: true };
-      if (request.multi) patch.pick = request.pick;
-      return changeRow(this.parent, { side, row, patch });
+      const id = `${this.parent.id}.${side}.${data.actor}`;
+      if (rolling.has(id) || !canRecord()) return false;
+      rolling.add(id);
+      try {
+        const actor = fromUuidSync(data.actor);
+        const request = this.#requestFor(this.sides[side], actor, { pick });
+        const dc = effectiveDc(request.pick, this.dc);
+        const roll = await rollFor(actor, request, { dc, rollMode: this.rollMode, event });
+        if (!roll) return false;
+        if (!roll.rested) await this.#syncInitiative(side, actor, roll.total);
+        const patch = roll.rested ? { done: true } : { roll: roll.toJSON(), done: true };
+        if (request.multi) patch.pick = request.pick;
+        await changeRow(this.parent, { side, row, actor: data.actor, first: true, patch });
+        return true;
+      } finally { rolling.delete(id); }
     }
 
     static async #onRetro(event, target) {
       const { side, row, data, request } = this.#rowOf(target);
       const actor = fromUuidSync(data?.actor);
-      if (!this.#mayChange(actor, data, request)) return;
+      if (!this.#mayChange(actor, data, request) || !canRecord()) return;
       const mode = target.dataset.mode;
+      const record = async roll => {
+        await this.#syncInitiative(side, actor, roll.total);
+        return changeRow(this.parent, { side, row, actor: data.actor, patch: { roll: roll.toJSON() } });
+      };
       if (mode === 'reroll') {
         const rerolled = this.#requestFor(request, actor, { data });
         const dc = effectiveDc(rerolled.pick, this.dc);
         const roll = await rollFor(actor, rerolled, { dc, rollMode: this.rollMode, event });
-        if (!roll || roll.rested) return;
-        let fresh = roll.toJSON();
+        if (!roll) return;
         const keepMode = advantageOf(data.roll);
-        if (keepMode !== 'normal' && isD20Pick(request.pick)) fresh = (await changeAdvantage(fresh, keepMode, this.rollMode)).toJSON();
-        return changeRow(this.parent, { side, row, patch: { roll: fresh } });
+        const keep = keepMode !== 'normal' && isD20Pick(request.pick);
+        return record(keep ? await changeAdvantage(roll.toJSON(), keepMode, this.rollMode) : roll);
       }
       const current = advantageOf(data.roll);
       const next = mode === current ? 'normal' : mode;
-      const roll = await changeAdvantage(data.roll, next, this.rollMode);
-      return changeRow(this.parent, { side, row, patch: { roll: roll.toJSON() } });
+      return record(await changeAdvantage(data.roll, next, this.rollMode));
     }
 
-    /** Show the row's controls over it; only on this client, a re-render closes them. */
     /** The same check the template uses, so a stale card can't be used to get round the setting. */
     #mayChange(actor, data, request) {
       return canChangeRoll({
         isGM: game.user.isGM, isOwner: !!actor?.isOwner, rolled: !!data?.roll,
-        rest: isRestPick(request.pick), allowReroll: allowReroll(),
+        final: isFinalPick(request.pick), allowReroll: allowReroll(),
       });
     }
 
+    /** Show the row's controls over it; only on this client, a re-render closes them. */
     static #onRetroOpen(event, target) {
       const row = target.closest('.dmm-roll-card-row');
       row.classList.add('is-retro-open');
@@ -277,19 +308,20 @@ export function defineCardModel() {
     /** GM: take this actor off the card. */
     static async #onRemoveRow(event, target) {
       if (!game.user.isGM) return;
-      const { side, row } = this.#rowOf(target);
-      return removeRow(this.parent, { side, row });
+      const { side, row, data } = this.#rowOf(target);
+      return removeRow(this.parent, { side, row, actor: data?.actor });
     }
 
     /** Take the row back to not rolled. The GM's clear also drops a hand-set mark. */
     static async #onClear(event, target) {
       const { side, row, data, request } = this.#rowOf(target);
       const actor = fromUuidSync(data?.actor);
-      if (!this.#mayChange(actor, data, request)) return;
+      if (!this.#mayChange(actor, data, request) || !canRecord()) return;
+      await this.#syncInitiative(side, actor, null);
       // Clear the option too, so the next roll can choose again.
       const patch = { roll: null, done: false, pick: '' };
       if (game.user.isGM) patch.override = '';
-      return changeRow(this.parent, { side, row, patch });
+      return changeRow(this.parent, { side, row, actor: data.actor, patch });
     }
 
     /** GM: click ✓ or ✗. Clicking the mark that already shows clears the override. */
@@ -298,7 +330,7 @@ export function defineCardModel() {
       const { side, row, data } = this.#rowOf(target);
       const want = target.dataset.mark;
       const override = data.override === want ? '' : want;
-      return changeRow(this.parent, { side, row, patch: { override } });
+      return changeRow(this.parent, { side, row, actor: data.actor, patch: { override } });
     }
 
     /** GM: roll every row nobody has rolled yet that no player owns. */
@@ -308,13 +340,16 @@ export function defineCardModel() {
     }
 
     async dmmRollUnowned({ all = false } = {}) {
-      for (const [s, side] of this.sides.entries()) {
-        for (const [r, row] of side.rows.entries()) {
-          if (row.roll || row.done) continue;
-          const actor = fromUuidSync(row.actor);
-          if (!actor || (!all && actor.hasPlayerOwner)) continue;
-          await this.dmmRollRow(s, r);
-        }
+      const waiting = this.sides.flatMap((side, s) => side.rows.map(row => ({ s, uuid: row.actor })));
+      for (const { s, uuid } of waiting) {
+        // Each roll takes a while, so look at the card as it is now: rows may have been rolled or removed.
+        const card = this.parent.system;
+        const r = rowIndex(card.sides[s].rows, -1, uuid);
+        const row = card.sides[s].rows[r];
+        if (!row || row.roll || row.done) continue;
+        const actor = fromUuidSync(uuid);
+        if (!actor || (!all && actor.hasPlayerOwner)) continue;
+        await card.dmmRollRow(s, r);
       }
     }
   }
@@ -339,11 +374,15 @@ const ROW_MENU = [
   { label: 'Roll with Disadvantage', icon: 'fa-angles-down', control: '[data-mode="dis"]:not(.is-active)' },
   { label: 'Remove Disadvantage', icon: 'fa-angles-down', control: '[data-mode="dis"].is-active' },
   { label: 'Clear Roll', icon: 'fa-eraser', control: '[data-action="dmmClear"]' },
-  { label: 'Remove Character', icon: 'fa-user-xmark', control: '[data-action="dmmRemoveRow"]' },
 ];
 
-/** The right-clicked row, if it's in this message and the GM may type in its result. */
-const editableRow = target => (menuRow && target.contains(menuRow) && menuRow.dataset.editable != null ? menuRow : null);
+/** The right-clicked row, if it's in this message. target is the message element. */
+const rowIn = target => (menuRow && target.contains(menuRow) ? menuRow : null);
+
+/** The same, if the GM may type in its result. */
+const editableRow = target => (rowIn(target)?.dataset.editable != null ? menuRow : null);
+
+const messageOf = target => game.messages.get(target.closest('[data-message-id]')?.dataset.messageId);
 
 /**
  * Put a number field in place of the row's result. Enter applies it; Escape
@@ -384,13 +423,12 @@ export function addRowMenuOptions(app, options) {
     label: 'Edit Result', icon: 'fa-solid fa-pen', group: 'dmm-roll-card-row',
     visible: target => game.user.isGM && !!editableRow(target),
     onClick: (event, target) => {
-      const message = game.messages.get(target.closest('[data-message-id]')?.dataset.messageId);
+      const message = messageOf(target);
       const rowEl = editableRow(target);
       if (message && rowEl) openEdit(rowEl, message);
     },
   });
-  // target is the message element; a row from another message doesn't count.
-  const controlIn = (target, control) => (menuRow && target.contains(menuRow) ? menuRow.querySelector(`.dmm-roll-card-retro ${control}`) : null);
+  const controlIn = (target, control) => rowIn(target)?.querySelector(`.dmm-roll-card-retro ${control}`) ?? null;
   for (const { label, icon, control } of ROW_MENU) {
     options.push({
       label, icon: `fa-solid ${icon}`, group: 'dmm-roll-card-row',
@@ -398,4 +436,17 @@ export function addRowMenuOptions(app, options) {
       onClick: (event, target) => controlIn(target, control)?.click(),
     });
   }
+  // On any row, rolled or not, so an absent player can't hold up the result.
+  options.push({
+    label: 'Remove Character', icon: 'fa-solid fa-user-xmark', group: 'dmm-roll-card-row',
+    visible: target => game.user.isGM && !!rowIn(target),
+    onClick: (event, target) => {
+      const message = messageOf(target);
+      const rowEl = rowIn(target);
+      if (!message || !rowEl) return;
+      const side = Number(rowEl.dataset.side);
+      const row = Number(rowEl.dataset.row);
+      removeRow(message, { side, row, actor: message.system.sides[side]?.rows[row]?.actor });
+    },
+  });
 }

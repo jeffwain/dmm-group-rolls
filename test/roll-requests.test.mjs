@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addToSelection, article, bestOption, canChangeRoll, canHideType, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick, isJudged, isRestPick, margin,
-  marksFor, orList, orParts, outcome, parsePick, orderActors, requestToCard, rowSuccesses, sideOptions, signed, togglePick, whoLabel,
+  addToSelection, allowedPatch, article, bestOption, canChangeRoll, canHideType, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick,
+  isFinalPick, isJudged, isRestPick, keepResult, margin, marksFor, orList, orParts, outcome, parsePick, orderActors, requestToCard, rowIndex, rowSuccesses,
+  showContestScores, sideOptions, signed, togglePick, whoLabel,
 } from '../scripts/rules.js';
 
 test('togglePick: shift-click adds or removes an option, keeping the last', () => {
@@ -191,9 +192,12 @@ test('isJudged: players see how a row went once every entrant has rolled', () =>
   const row = { isGM: false, visible: true, rolled: true, rest: false, showDc: false, override: '', dc: 15 };
   assert.equal(isJudged({ ...row, allRolled: false }), false);
   assert.equal(isJudged({ ...row, allRolled: true }), true);
-  // Before then: a shown DC, a GM mark, or a death save's fixed 10 still judge it.
+  // Before then: a shown DC, a GM mark, or a death save's known 10 still judge it.
   assert.equal(isJudged({ ...row, allRolled: false, showDc: true }), true);
   assert.equal(isJudged({ ...row, allRolled: false, override: 'fail' }), true);
+  assert.equal(isJudged({ ...row, allRolled: false, knownDc: true }), true);
+  // A hidden DC that happens to be 10 is still hidden.
+  assert.equal(isJudged({ ...row, allRolled: false, dc: 10 }), false);
   // Never for a hidden result, an unrolled row or a rest.
   assert.equal(isJudged({ ...row, allRolled: true, visible: false }), false);
   assert.equal(isJudged({ ...row, allRolled: true, rolled: false }), false);
@@ -202,13 +206,22 @@ test('isJudged: players see how a row went once every entrant has rolled', () =>
 });
 
 test('canChangeRoll: the GM always; players only for their own actors, and only when allowed', () => {
-  const row = { isGM: false, isOwner: true, rolled: true, rest: false, allowReroll: true };
+  const row = { isGM: false, isOwner: true, rolled: true, final: false, allowReroll: true };
   assert.equal(canChangeRoll(row), true);
   assert.equal(canChangeRoll({ ...row, allowReroll: false }), false);
   assert.equal(canChangeRoll({ ...row, isOwner: false }), false);
   assert.equal(canChangeRoll({ ...row, isGM: true, allowReroll: false }), true);
   assert.equal(canChangeRoll({ ...row, rolled: false }), false);
-  assert.equal(canChangeRoll({ ...row, rest: true }), false);
+  assert.equal(canChangeRoll({ ...row, final: true }), false);
+  // Not even the GM: a death save is already on the actor.
+  assert.equal(canChangeRoll({ ...row, isGM: true, final: true }), false);
+});
+
+test('isFinalPick: rests and death saves', () => {
+  assert.equal(isFinalPick('other:death'), true);
+  assert.equal(isFinalPick('other:long'), true);
+  assert.equal(isFinalPick('other:init'), false);
+  assert.equal(isFinalPick('save:con'), false);
 });
 
 test('canHideType: one d20 roll only', () => {
@@ -217,4 +230,70 @@ test('canHideType: one d20 roll only', () => {
   assert.equal(canHideType(['skill:prc', 'skill:arc']), false);
   assert.equal(canHideType(['dice:1d20']), false);
   assert.equal(canHideType(['other:short']), false);
+});
+
+test('groupResult and contestResult wait for the GM when there is no DC', () => {
+  const count = { need: 1, score: 'count', step: 5 };
+  assert.equal(groupResult([{ total: 20, dc: null }, { total: 3, dc: null }], count).passed, null);
+  const marked = [{ total: 20, dc: null, override: 'fail' }, { total: 3, dc: null, override: 'fail' }];
+  assert.equal(groupResult(marked, count).passed, false);
+  assert.equal(groupResult([], count).passed, null);
+  assert.equal(contestResult([[{ total: 20, dc: null }], [{ total: 3, dc: null }]], 'successes').winner, null);
+  const judged = [[{ total: 20, dc: null, override: 'success' }], [{ total: 3, dc: null, override: 'fail' }]];
+  assert.equal(contestResult(judged, 'successes').winner, 0);
+});
+
+test('showContestScores: a hidden DC keeps players from the scores that would reveal it', () => {
+  const view = { isGM: false, hiddenDc: true, compare: 'total', pending: false };
+  assert.equal(showContestScores(view), false);
+  assert.equal(showContestScores({ ...view, isGM: true }), true);
+  assert.equal(showContestScores({ ...view, hiddenDc: false }), true);
+  // Who passed shows on each row once everyone has rolled, so the count may too.
+  assert.equal(showContestScores({ ...view, compare: 'successes' }), true);
+  assert.equal(showContestScores({ ...view, compare: 'successes', pending: true }), false);
+});
+
+test('allowedPatch: players may roll once, and change it only when rerolls are allowed', () => {
+  const side = { pick: 'skill:prc', picks: ['skill:prc', 'skill:arc'] };
+  const open = { roll: null, done: false };
+  const rolled = { roll: { total: 9 }, done: true };
+  const patch = { roll: { total: 20 }, done: true };
+  const player = { isGM: false, isOwner: true, allowReroll: false };
+  const gm = { isGM: true, isOwner: false, allowReroll: false };
+  assert.deepEqual(allowedPatch(side, open, { patch, first: true }, player), patch);
+  assert.equal(allowedPatch(side, open, { patch, first: true }, { ...player, isOwner: false }), null);
+  assert.equal(allowedPatch(side, rolled, { patch }, player), null);
+  assert.deepEqual(allowedPatch(side, rolled, { patch }, { ...player, allowReroll: true }), patch);
+  assert.deepEqual(allowedPatch(side, rolled, { patch }, gm), patch);
+  // A first roll never replaces a result, not even the GM's.
+  assert.equal(allowedPatch(side, rolled, { patch, first: true }, gm), null);
+  // Marks are the GM's; an option has to be one that was offered.
+  assert.equal(allowedPatch(side, open, { patch: { override: 'success' } }, player), null);
+  assert.deepEqual(allowedPatch(side, open, { patch: { done: true, pick: 'skill:ste' } }, player), { done: true });
+  assert.equal(allowedPatch({ pick: 'other:death' }, rolled, { patch }, { ...player, allowReroll: true }), null);
+});
+
+test('rowIndex follows an actor when rows above it are removed', () => {
+  const rows = [{ actor: 'b' }, { actor: 'c' }];
+  assert.equal(rowIndex(rows, 1, 'b'), 0);
+  assert.equal(rowIndex(rows, 1, 'c'), 1);
+  assert.equal(rowIndex(rows, 0, 'a'), -1);
+  assert.equal(rowIndex(rows, 1, undefined), 1);
+  assert.equal(rowIndex(rows, 5, undefined), -1);
+});
+
+test('keepResult: one die kept, a minimum counted, a rerolled die left out', () => {
+  const active = results => results.filter(r => r.active).map(r => r.count ?? r.result);
+  // Reliable Talent: Foundry flags a raised die as rerolled, but it's still in play.
+  const raised = [{ result: 3, count: 10, rerolled: true, active: true }, { result: 14, active: true }];
+  keepResult(raised, 'adv');
+  assert.deepEqual(active(raised), [14]);
+  keepResult(raised, 'dis');
+  assert.deepEqual(active(raised), [10]);
+  keepResult(raised, 'normal');
+  assert.deepEqual(active(raised), [10]);
+  // Halfling Luck: the 1 was rerolled away.
+  const lucky = [{ result: 1, rerolled: true, active: false }, { result: 8, active: true }, { result: 12, active: true }];
+  keepResult(lucky, 'dis');
+  assert.deepEqual(active(lucky), [8]);
 });

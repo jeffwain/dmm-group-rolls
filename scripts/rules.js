@@ -94,10 +94,23 @@ export function isRestPick(pick) {
   return kind === 'other' && (key === 'short' || key === 'long');
 }
 
+export function isDeathPick(pick) {
+  const { kind, key } = parsePick(pick);
+  return kind === 'other' && key === 'death';
+}
+
+/**
+ * Rests and death saves change the actor as they're rolled, so the card can't
+ * take them back, reroll them or edit them.
+ */
+export function isFinalPick(pick) {
+  return isRestPick(pick) || isDeathPick(pick);
+}
+
 /** The DC a pick uses: death saves are always 10. */
 export function effectiveDc(pick, dc) {
   const { kind, key } = parsePick(pick);
-  if (kind === 'other' && key === 'death') return 10;
+  if (isDeathPick(pick)) return 10;
   if (kind === 'other' && (key === 'init' || isRestPick(pick))) return null;
   return Number.isFinite(dc) ? dc : null;
 }
@@ -145,17 +158,71 @@ export function requestToCard({ handler, data = {}, targets = [] }) {
 /**
  * Whether this viewer may see how a row went. The GM always may. A player may
  * once every entrant has rolled, or sooner when the DC is shown, the GM has
- * marked the row, or it's a death save (always DC 10).
+ * marked the row, or its DC is no secret (a death save's 10).
  */
-export function isJudged({ isGM, visible, rolled, rest, showDc, override, dc, allRolled }) {
+export function isJudged({ isGM, visible, rolled, rest, showDc, override, knownDc, allRolled }) {
   if (!visible || !rolled || rest) return false;
-  return isGM || allRolled || showDc || !!override || dc === 10;
+  return isGM || allRolled || showDc || !!override || !!knownDc;
 }
 
-/** Who gets a rolled row's controls (clear, reroll, advantage). */
-export function canChangeRoll({ isGM, isOwner, rolled, rest, allowReroll }) {
-  if (!rolled || rest) return false;
+/** Who gets a rolled row's controls (clear, reroll, advantage). final: see isFinalPick. */
+export function canChangeRoll({ isGM, isOwner, rolled, final, allowReroll }) {
+  if (!rolled || final) return false;
   return isGM || (isOwner && allowReroll);
+}
+
+/**
+ * The parts of a row change this user may make, or null for none.
+ * A first roll never replaces a result that got there before it.
+ * @param {{pick: string, picks?: string[]}} side
+ * @param {{roll: object|null, done: boolean}} row  The row as it stands.
+ * @param {{patch: object, first?: boolean}} change
+ * @param {{isGM: boolean, isOwner: boolean, allowReroll: boolean}} user
+ */
+export function allowedPatch(side, row, { patch, first = false }, { isGM, isOwner, allowReroll }) {
+  const rolled = !!row.roll || row.done;
+  if (first && rolled) return null;
+  const allowed = {};
+  if ('override' in patch && isGM) allowed.override = patch.override;
+  const mayRoll = isGM || (rolled ? canChangeRoll({ isGM, isOwner, rolled, final: isFinalPick(side.pick), allowReroll }) : isOwner);
+  if (mayRoll) {
+    if ('roll' in patch) allowed.roll = patch.roll;
+    if ('done' in patch) allowed.done = patch.done;
+    if ('pick' in patch && (patch.pick === '' || sideOptions(side).includes(patch.pick))) allowed.pick = patch.pick;
+  }
+  return Object.keys(allowed).length ? allowed : null;
+}
+
+/** Where an actor's row is now: at `index` unless rows were removed since. -1 when it's gone. */
+export function rowIndex(rows, index, actor) {
+  if (!actor || rows[index]?.actor === actor) return rows[index] ? index : -1;
+  return rows.findIndex(row => row.actor === actor);
+}
+
+/**
+ * Keep one of a d20's results: the first, or the best or worst of them.
+ * Every other one is discarded. A result lost to a reroll (inactive but not
+ * discarded) stays out of it; Foundry also flags a die raised by a minimum as
+ * `rerolled`, so that flag can't tell them apart. Changes the results in place.
+ * @param {{result: number, count?: number, active?: boolean, discarded?: boolean}[]} results
+ * @param {'adv'|'dis'|'normal'} mode
+ */
+export function keepResult(results, mode) {
+  const value = r => r.count ?? r.result;
+  const dice = finalResults(results);
+  let keep = dice[0];
+  if (mode === 'adv') keep = dice.reduce((a, b) => (value(b) > value(a) ? b : a));
+  if (mode === 'dis') keep = dice.reduce((a, b) => (value(b) < value(a) ? b : a));
+  for (const r of dice) {
+    r.active = r === keep;
+    if (r === keep) delete r.discarded;
+    else r.discarded = true;
+  }
+}
+
+/** The results that count as dice on the table: kept or discarded, but not rerolled away. */
+export function finalResults(results) {
+  return results.filter(r => r.active || r.discarded);
 }
 
 /**
@@ -196,13 +263,13 @@ export function rowSuccesses(row, { score, step }) {
 
 /**
  * A group roll: successes in total, or points per step over the DC.
+ * Pending until every row is judged; with no DC, that's when the GM marks it.
  * @param {{total: number|null, dc: number|null, override?: string}[]} rows
  * @param {{need: number, score: 'count'|'points', step: number}} group
  */
 export function groupResult(rows, { need, score, step }) {
-  const rolled = rows.filter(r => r.total != null || r.override);
-  const value = rolled.reduce((sum, r) => sum + rowSuccesses(r, { score, step }), 0);
-  const pending = rolled.length < rows.length;
+  const value = rows.reduce((sum, r) => sum + rowSuccesses(r, { score, step }), 0);
+  const pending = !rows.length || rows.some(r => outcome(r) == null);
   const passed = value >= need ? true : (pending ? null : false);
   return { value, need, passed, pending };
 }
@@ -211,7 +278,8 @@ export function groupResult(rows, { need, score, step }) {
  * A contest: each side's total (summed when several roll), or its successes.
  * With a DC, a total scores only what it beats the DC by, and if neither side
  * scores anything nobody wins.
- * winner is 0, 1, 'tie', 'none', or null while rolls are missing.
+ * winner is 0, 1, 'tie', 'none', or null while rolls are missing, or while
+ * counting successes with a row nobody has judged (no DC and no GM mark).
  * @param {{total: number|null, dc: number|null, override?: string}[][]} sides
  * @param {'total'|'successes'} compare
  */
@@ -220,12 +288,23 @@ export function contestResult(sides, compare = 'total') {
   const values = sides.map(rows => compare === 'successes'
     ? rows.filter(r => outcome(r)).length
     : rows.reduce((sum, r) => sum + score(r), 0));
-  const pending = sides.some(rows => !rows.length || rows.some(r => r.total == null));
+  const missing = r => r.total == null || (compare === 'successes' && outcome(r) == null);
+  const pending = sides.some(rows => !rows.length || rows.some(missing));
   if (pending) return { values, winner: null, pending };
   const hasDc = sides.some(rows => rows.some(r => r.dc != null));
   if (hasDc && values.every(v => v === 0)) return { values, winner: 'none', pending };
   const winner = values[0] === values[1] ? 'tie' : (values[0] > values[1] ? 0 : 1);
   return { values, winner, pending };
+}
+
+/**
+ * Whether this viewer sees a contest's scores, not just who won. With a hidden
+ * DC, totals are what each side beat it by, which gives the DC away, and
+ * successes say who passed before every roll is in.
+ */
+export function showContestScores({ isGM, hiddenDc, compare, pending }) {
+  if (isGM || !hiddenDc) return true;
+  return compare === 'successes' && !pending;
 }
 
 /**

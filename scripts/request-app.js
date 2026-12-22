@@ -106,7 +106,12 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     },
   };
 
-  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/roll-request.hbs` } };
+  static PARTS = {
+    body: {
+      template: `modules/${MODULE_ID}/templates/roll-request.hbs`,
+      scrollable: ['.dmm-roll-request-actors', '.dmm-roll-request-tags'],
+    },
+  };
 
   static open() {
     if (!game.user.isGM) return;
@@ -121,6 +126,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.dmmRolls = {
       draft: RollRequestApp.#initialState(), extra: new Set(), query: '', naming: false,
       confirm: null, focus: null, appliedPreset: null, stackGroups: false, shift: false,
+      pressed: false, renderDue: false, sending: false,
     };
   }
 
@@ -159,6 +165,11 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.dmmRolls.draft.sides[0].sel = (controlled.length ? controlled : pcs).map(a => a.uuid);
   }
 
+  /** Untick actors that no longer exist: a preset or an open dialog can outlive them. */
+  #dropMissing() {
+    for (const side of this.dmmRolls.draft.sides) side.sel = side.sel.filter(u => fromUuidSync(u));
+  }
+
   #group(kind) {
     if (kind === 'pinned') return this.#pins.map(u => fromUuidSync(u)).filter(Boolean);
     if (kind === 'players') return game.users.filter(u => u.active && !u.isGM && u.character).map(u => u.character);
@@ -171,6 +182,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _prepareContext() {
     this.#seed();
+    this.#dropMissing();
     const st = this.dmmRolls.draft;
     const side = this.#current;
     const sel = new Set(side.sel);
@@ -285,7 +297,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const root = this.element;
     if (this.dmmRolls.focus) {
       const el = root.querySelector(`[name="${this.dmmRolls.focus.name}"]`);
-      el?.focus();
+      el?.focus({ preventScroll: true });
       if (el?.setSelectionRange && this.dmmRolls.focus.start != null) el.setSelectionRange(this.dmmRolls.focus.start, this.dmmRolls.focus.end);
     }
     root.querySelector('[name="presetName"]')?.focus();
@@ -299,10 +311,34 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.addEventListener('keydown', event => this.#onKeyDown(event));
     // A select's change event carries no modifier keys, so note Shift as it's
     // pressed, or held while the "More tools…" list is opened.
-    this.element.addEventListener('pointerdown', event => { this.dmmRolls.shift = event.shiftKey; });
+    this.element.addEventListener('pointerdown', event => { this.dmmRolls.shift = event.shiftKey; this.#onPress(); });
     for (const type of ['keydown', 'keyup']) {
       this.element.addEventListener(type, event => { if (event.key === 'Shift') this.dmmRolls.shift = type === 'keydown'; });
     }
+  }
+
+  /**
+   * Pressing a button blurs the field being typed in, and that field's change
+   * re-renders the dialog. Doing so mid-press would replace the button and
+   * lose the click, so the render waits until the press is over.
+   */
+  #onPress() {
+    this.dmmRolls.pressed = true;
+    const release = () => {
+      window.removeEventListener('pointerup', release, true);
+      window.removeEventListener('pointercancel', release, true);
+      // After the click that follows the release.
+      setTimeout(() => this.#endPress(), 0);
+    };
+    window.addEventListener('pointerup', release, true);
+    window.addEventListener('pointercancel', release, true);
+  }
+
+  #endPress() {
+    this.dmmRolls.pressed = false;
+    if (!this.dmmRolls.renderDue) return;
+    this.dmmRolls.renderDue = false;
+    this.render();
   }
 
   #onInput(event) {
@@ -338,10 +374,16 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       default: return;
     }
     this.dmmRolls.appliedPreset = null;
+    // A select's own change is never a blur, and its list can swallow the pointerup.
+    if (this.dmmRolls.pressed && event.target.tagName !== 'SELECT') { this.dmmRolls.renderDue = true; return; }
+    this.dmmRolls.renderDue = false;
     this.render();
   }
 
   #onKeyDown(event) {
+    // A new key means any press is over; a select's list can swallow the pointerup.
+    // A repeat doesn't: Shift repeats while it's held for a shift-click.
+    if (!event.repeat) this.#endPress();
     if (event.target.name !== 'presetName') return;
     if (event.key === 'Enter') { event.preventDefault(); this.#savePreset(event.target.value); }
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.dmmRolls.naming = false; this.render(); }
@@ -469,6 +511,8 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /* ── Request ─────────────────────────────────────────────────────────── */
 
   static async #onRequest() {
+    if (this.dmmRolls.sending) return;
+    this.#dropMissing();
     const st = this.dmmRolls.draft;
     const sides = (st.mode === 'contest' ? st.sides : [st.sides[0]]).map(s => ({
       pick: s.picks[0],
@@ -478,16 +522,23 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }));
     if (sides.some(s => !s.rows.length)) return ui.notifications.warn('Pick at least one actor to roll.');
     const dc = this.#dc();
-    const message = await ChatMessage.implementation.create({
-      type: CARD_TYPE,
-      speaker: { alias: 'Roll Request' },
-      system: {
-        mode: st.mode, rollMode: st.rollMode, dc, showDc: dc !== null && st.showDc,
-        hideType: st.hideType && sides.every(s => canHideType(s.picks)),
-        note: st.note.trim(), need: st.need, score: st.score, step: st.step, compare: st.compare, sides,
-      },
-    });
-    if (st.resolve !== 'chat') await message.system.dmmRollUnowned({ all: st.resolve === 'all' });
+    let message;
+    this.dmmRolls.sending = true;
+    try {
+      message = await ChatMessage.implementation.create({
+        type: CARD_TYPE,
+        speaker: { alias: 'Roll Request' },
+        system: {
+          mode: st.mode, rollMode: st.rollMode, dc, showDc: dc !== null && st.showDc,
+          hideType: st.hideType && sides.every(s => canHideType(s.picks)),
+          note: st.note.trim(), need: st.need, score: st.score, step: st.step, compare: st.compare, sides,
+        },
+      });
+    } finally { this.dmmRolls.sending = false; }
+    // Another module can stop the message; keep the dialog so nothing is lost.
+    if (!message) return;
+    // Close first: the rolls wait on their dice, and an open dialog invites a second card.
     this.close();
+    if (st.resolve !== 'chat') await message.system.dmmRollUnowned({ all: st.resolve === 'all' });
   }
 }
