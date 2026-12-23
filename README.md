@@ -154,4 +154,4 @@ https://github.com/jeffwain/dmm-group-rolls/releases/latest/download/module.json
 
 ## Disclaimers and other notes
 
-I wrangle CSS and I can do some frontend dev, but unlike Tidy my modules like this are heavily AI-assisted. I fully agree with concerns about AI, but for development I think it's a win to make easily maintainable tools that benefit the community that *don't* burn out community developers and lead to version abandonment in Foundry. If your art is code 🫶, but mine is trying my best to make great UI. Don't use AI for artwork. Make a bad poster or icon instead.
+I wrangle CSS and I can do some frontend dev, but unlike Tidy my modules like this are heavily AI-assisted. I fully agree with concerns about AI, but for development I think it's a win to make easily maintainable tools that benefit the community that *don't* burn out community developers and lead to version abandonment in Foundry. If your art is code 🫶, but mine is trying my best to make great UI. Support artists, don't use AI for artwork. 
