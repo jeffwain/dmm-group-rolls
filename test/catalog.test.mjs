@@ -8,7 +8,7 @@ globalThis.CONFIG = { DND5E: {
   abilities: { wis: { label: 'Wisdom', abbreviation: 'wis' }, dex: { label: 'Dexterity', abbreviation: 'dex' } },
 } };
 globalThis.dnd5e = { documents: { Trait: { keyLabel: key => ({ alchemist: "Alchemist's Supplies", thief: "Thieves' Tools" })[key] } } };
-const { cardHeading, toolsOf } = await import('../scripts/catalog.js');
+const { canRoll, cardHeading, toolsOf } = await import('../scripts/catalog.js');
 
 test('toolsOf lists tools any selected actor is proficient with', () => {
   const rogue = { system: { tools: { thief: { value: 1 }, alchemist: { value: 0 } } } };
@@ -19,6 +19,31 @@ test('toolsOf skips a selected actor that has no system data', () => {
   const rogue = { system: { tools: { thief: { value: 1 } } } };
   const vehicle = { type: 'vehicle', name: 'Longship' };
   assert.deepEqual(toolsOf([vehicle, rogue]).map(t => t.key), ['thief']);
+});
+
+const PICKS = ['save:dex', 'check:dex', 'skill:prc', 'tool:thief', 'dice:2d6', 'other:death', 'other:init', 'other:conc', 'other:short', 'other:long'];
+const rollable = actor => PICKS.filter(p => canRoll(actor, p));
+
+test('canRoll: a creature can roll everything', () => {
+  const rogue = { type: 'character', system: {
+    isCreature: true, abilities: { dex: {} }, skills: { prc: {} }, tools: {}, attributes: { death: {}, init: {}, concentration: {} },
+  } };
+  assert.deepEqual(rollable(rogue), PICKS);
+});
+
+test('canRoll: a group only rolls dice', () => {
+  const party = { type: 'group', system: { isGroup: true, attributes: { travel: {} }, members: [] } };
+  assert.deepEqual(rollable(party), ['dice:2d6']);
+});
+
+test('canRoll: a vehicle has abilities and initiative, but no skills, tools or rests', () => {
+  const ship = { type: 'vehicle', system: { isVehicle: true, abilities: { dex: {} }, attributes: { init: {} } } };
+  assert.deepEqual(rollable(ship), ['save:dex', 'check:dex', 'dice:2d6', 'other:init']);
+});
+
+test('canRoll: an encounter or an actor with no system data only rolls dice', () => {
+  assert.deepEqual(rollable({ type: 'encounter', system: { isGroup: true } }), ['dice:2d6']);
+  assert.deepEqual(rollable({ type: 'vehicle' }), ['dice:2d6']);
 });
 
 /** A heading as the card reads it: "Roll a DC 15 Perception (WIS) Check". */

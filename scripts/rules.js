@@ -352,3 +352,8 @@ export function orderActors(listed, { sel, pins }) {
 export function addToSelection(sel, uuids) {
   return [...new Set([...sel, ...uuids])];
 }
+
+/** Ticks a holder's members in place of the holder itself (a vehicle, group or encounter). */
+export function swapForMembers(sel, holder, uuids) {
+  return addToSelection(sel.filter(u => u !== holder), uuids);
+}

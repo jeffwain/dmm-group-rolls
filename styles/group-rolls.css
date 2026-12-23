@@ -171,6 +171,13 @@
     border-color: var(--dmm-rr-gold);
   }
 
+  /* A roll the ticked actors can't make. A picked one keeps its highlight. */
+  .dmm-roll-request-tag:where(:disabled, [aria-disabled="true"]) {
+    border-color: var(--dmm-rr-chip-border);
+    opacity: 0.5;
+    cursor: default;
+  }
+
   /* ── Roll Request - Tag Remove ─────────────────────────────────────────── */
   /* The × on each picked tag while several options are picked. */
   .dmm-roll-request-tag-remove {
@@ -286,10 +293,11 @@
 
   .dmm-roll-request-actor {
     display: grid;
+    grid-template-rows: 1.5rem;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 0.25rem;
-    block-size: 1.5rem;
+    column-gap: 0.25rem;
+    row-gap: 0;
     margin: 0;
     padding-inline: 0.25rem;
     border-radius: var(--dmm-rr-radius);
@@ -312,6 +320,14 @@
     background: var(--dmm-rr-selected-row);
   }
 
+  /* In a contest, an actor already ticked for the other roll. */
+  .dmm-roll-request-actor:where(.is-opposing) {
+    > :is(input, .dmm-roll-request-actor-title, .dmm-roll-request-actor-mod) {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
   /* The name, then a vehicle or group icon that ticks its members. */
   .dmm-roll-request-actor-title {
     display: flex;
@@ -330,6 +346,23 @@
 
     &:where(:hover, :focus-visible) {
       color: var(--dmm-rr-gold);
+    }
+  }
+
+  /* A ticked vehicle, group or encounter: buttons under its name that swap it
+     for its members. */
+  .dmm-roll-request-actor-parts {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2 / -1;
+    gap: 0.25rem;
+    padding-block-end: 0.25rem;
+
+    .dmm-roll-request-tag {
+      min-block-size: 1.25rem;
+      padding-block: 0;
+      padding-inline: 0.375rem;
+      font-size: 0.6875rem;
     }
   }
 
@@ -402,7 +435,7 @@
     display: flex;
     flex: 1;
     flex-wrap: wrap;
-    /*align-items: center;*/
+    align-items: center;
     gap: 0.3rem;
     min-inline-size: 0;
     padding-block: 0.0625rem;
@@ -421,6 +454,15 @@
     padding-inline: 0.375rem;
     border: 1px solid transparent;
     border-radius: var(--dmm-rr-radius);
+  }
+
+  /* The two rolls' lines; clicking one picks which roll the lists apply to. */
+  .dmm-roll-request-contest-line:where([data-action]:not(.is-on)) {
+    cursor: var(--cursor-pointer);
+
+    &:where(:hover) {
+      border-color: var(--dmm-rr-chip-border);
+    }
   }
 
   .dmm-roll-request-contest-line:where(.is-on) {
@@ -459,6 +501,11 @@
      ", " and " or " between names would lose their spaces. */
   .dmm-roll-request-name {
     display: block;
+
+    /* Foundry makes buttons display: flex, which would put each on its own line. */
+    .dmm-roll-request-inline {
+      display: inline-flex;
+    }
   }
 
   /* The roll's own name(s) in the sentence: gold, but not a control. */
@@ -663,6 +710,10 @@
     border: 0;
     pointer-events: none;
     visibility: hidden;
+
+    .dmm-roll-request-words {
+      align-items: flex-start;
+    }
   }
 
   .dmm-roll-request-sentence:where(:has(> .dmm-roll-request-preview-button:is(:hover, :focus-visible))) {
@@ -727,7 +778,7 @@
       background: var(--dmm-rr-accent-hover);
     }
 
-    button:where(:disabled) {
+    button:where(:disabled, [aria-disabled="true"]) {
       opacity: 0.5;
     }
   }

@@ -156,6 +156,28 @@ export function cardHeading({ picks, ability = null, dc = null, showDc = false, 
   };
 }
 
+/**
+ * Whether dnd5e can roll this pick for the actor. Goes by the actor's data
+ * more than its type: groups have no abilities, vehicles no skills or tools.
+ */
+export function canRoll(actor, pick) {
+  const { kind, key } = parsePick(pick);
+  const sys = actor?.system;
+  switch (kind) {
+    case 'dice': return true;
+    case 'save':
+    case 'check': return !!sys?.abilities?.[key];
+    case 'skill': return !!sys?.skills?.[key];
+    // Tools hold only the actor's own; anyone with the list can roll the rest.
+    case 'tool': return !!sys?.tools;
+  }
+  if (key === 'death') return !!sys?.attributes?.death;
+  if (key === 'init') return !!sys?.attributes?.init;
+  if (key === 'conc') return !!sys?.attributes?.concentration;
+  // Rests are for characters and NPCs.
+  return !!sys?.isCreature;
+}
+
 /** The option this actor rolls best, each with the actor's own ability. */
 export function bestOptionFor(actor, picks) {
   return bestOption(picks, p => modifierFor(actor, p, null));

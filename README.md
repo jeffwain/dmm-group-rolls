@@ -17,7 +17,7 @@ Press the **Request Roll** button that appears down in the player list in the bo
 First, choose from Actors, Groups, and Vehicles for your rolls. Specifically letting you quick select actors that are contained within those sheets. Selecting tokens first when opening the dialog selects those actors. Some available shortcuts to make life easier:
 - Favorite actors to pin to the top of the list
 - Select all members of the Primary Party
-- Select actors in a Group or Vehicle
+- Select the members of a Group or Encounter, or a Vehicle's crew or passengers
 
 After you pick a roll type (outlined below) each actor row will show their bonus for that check.
 
@@ -83,7 +83,9 @@ Hovering over the roll result or right clicking a roll row shows you controls to
 - Roll retroactively at disadvantage
 - Delete the actor from the roll. Right-click works on actors who haven't rolled yet, too.
 
-Rests and death saves can't be changed from the card, because rolling one updates the actor straight away.
+Death saves can't be changed from the card, because rolling one updates the actor straight away.
+
+Rests use D&D 5e's own rest request card and dialogs instead of this module's card. Only characters and NPCs can rest; for a Group, add its members.
 
 ## Settings
 

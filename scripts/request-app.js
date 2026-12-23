@@ -4,12 +4,13 @@
  * card. Roll, Group Roll and Contested Roll share the same pickers.
  */
 import { MODULE_ID } from './constants.js';
-import { addToSelection, article, canHideType, orderActors, orParts, parsePick, togglePick, whoLabel } from './rules.js';
+import { article, canHideType, isRestPick, orderActors, orList, orParts, parsePick, swapForMembers, togglePick, whoLabel } from './rules.js';
 import {
-  abilities, allTools, bestOptionFor, cardHeading, defaultAbility, DICE, DICE_ICONS, modifierLabel, optionsName, OTHERS, pickTitle,
+  abilities, allTools, bestOptionFor, canRoll, cardHeading, defaultAbility, DICE, DICE_ICONS, modifierLabel, optionsName, OTHERS, pickTitle,
   ROLL_MODE_OPTIONS, skills, toolLabel, toolsOf,
 } from './catalog.js';
 import { CARD_TYPE } from './card.js';
+import { postRestRequest, restNow } from './rests.js';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const PINS_FLAG = 'rollRequestPins';
@@ -29,10 +30,26 @@ const sideModifier = (actor, { picks, ability }) => (picks.length === 1
   ? modifierLabel(actor, picks[0], ability)
   : modifierLabel(actor, bestOptionFor(actor, picks), null));
 
-/** Actors that hold others: the icon after the name, and what clicking it ticks. */
+/**
+ * Actors that hold others. The icon after the name ticks everyone; once the
+ * holder is ticked it opens into a button per part.
+ */
 const HOLDERS = {
-  vehicle: { icon: 'fa-solid fa-sailboat', tooltip: 'Vehicle: check its crew and passengers' },
-  group: { icon: 'fa-solid fa-people-group', tooltip: 'Group: check its members' },
+  vehicle: {
+    icon: 'fa-solid fa-sailboat', tooltip: 'Add crew and passengers',
+    parts: [
+      { part: 'crew', label: 'Crew', icon: 'fa-solid fa-user-group' },
+      { part: 'passengers', label: 'Passengers', icon: 'fa-solid fa-suitcase' },
+    ],
+  },
+  group: {
+    icon: 'fa-solid fa-people-group', tooltip: 'Add all group members',
+    parts: [{ part: 'members', label: 'Members', icon: 'fa-solid fa-people-group' }],
+  },
+  encounter: {
+    icon: 'fa-solid fa-dragon', tooltip: 'Add all encounter members',
+    parts: [{ part: 'members', label: 'Members', icon: 'fa-solid fa-dragon' }],
+  },
 };
 
 /** The quick-select buttons above the actor list. */
@@ -54,15 +71,22 @@ const RESOLUTIONS = [
 /** Below this many actors on open, the group buttons stack with their labels. */
 const STACK_BELOW = 10;
 
-/** A vehicle's crew and passengers, or a group's members. */
-const membersOf = actor => {
-  if (actor?.type === 'group') return actor.system.members?.map(m => m.actor).filter(Boolean) ?? [];
-  if (actor?.type === 'vehicle') {
-    const uuids = [...(actor.system.crew?.value ?? []), ...(actor.system.passengers?.value ?? [])];
-    return uuids.map(u => fromUuidSync(u)).filter(Boolean);
-  }
-  return [];
+/**
+ * Who is in one part of a holder, each once. Groups list actors; encounters
+ * and vehicles list uuids, which can point into a compendium. Those can't
+ * roll from a card, so they're left out.
+ */
+const membersIn = (holder, part) => {
+  const sys = holder.system;
+  const listed = part === 'members'
+    ? (sys?.members ?? []).map(m => m.actor ?? fromUuidSync(m.uuid))
+    : (sys?.[part]?.value ?? []).map(u => fromUuidSync(u));
+  return [...new Set(listed)].filter(a => a?.documentName === 'Actor' && !a.pack);
 };
+
+/** A ticked holder's buttons, with how many each would tick. */
+const partButtons = actor => (HOLDERS[actor.type]?.parts ?? [])
+  .map(p => ({ ...p, count: membersIn(actor, p.part).length }));
 
 /** The sentence ends on its kind: "Check." and "Saving Throw." take a full stop. */
 const sentenceKind = kind => (kind === 'Check' || kind === 'Saving Throw' ? `${kind}.` : kind);
@@ -73,6 +97,29 @@ const presetName = ({ picks, ability }) => {
   const { kind } = parsePick(picks[0]);
   if (kind === 'skill' || kind === 'tool') return pickTitle(picks[0], ability).replace(/ Check$/, '');
   return pickTitle(picks[0], null);
+};
+
+const actorsOf = side => side.sel.map(u => fromUuidSync(u)).filter(Boolean);
+
+/** Why these actors can't all roll the pick ("Not available for The Party"), or '' if they can. */
+const unavailable = (actors, pick) => {
+  const names = actors.filter(a => !canRoll(a, pick)).map(a => a.name);
+  return names.length ? `Not available for ${orList(names)}` : '';
+};
+
+/** Ticked holders that can't make one of the side's rolls. */
+const stuckHolders = side => actorsOf(side).filter(a => HOLDERS[a.type] && side.picks.some(p => !canRoll(a, p)));
+
+/**
+ * "members, crew or passengers" in pieces: what could be ticked in place of
+ * the side's stuck holders. Null when none is stuck or they're all empty.
+ */
+const swapWords = side => {
+  const parts = new Map();
+  for (const holder of stuckHolders(side)) {
+    for (const { part, label, count } of partButtons(holder)) if (count) parts.set(label.toLowerCase(), part);
+  }
+  return parts.size ? orParts([...parts.keys()]).map(w => ({ text: w.text, part: w.name ? parts.get(w.text) : null })) : null;
 };
 
 export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -87,6 +134,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       pick: RollRequestApp.#onPick,
       toggleActor: RollRequestApp.#onToggleActor,
       selectMembers: RollRequestApp.#onSelectMembers,
+      swapHolders: RollRequestApp.#onSwapHolders,
       pin: RollRequestApp.#onPin,
       selectGroup: RollRequestApp.#onSelectGroup,
       toggleDc: RollRequestApp.#onToggleDc,
@@ -145,6 +193,12 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   get #presets() { return game.user.getFlag(MODULE_ID, PRESETS_FLAG) ?? []; }
   get #current() { return this.dmmRolls.draft.sides[this.dmmRolls.draft.mode === 'contest' ? this.dmmRolls.draft.side : 0]; }
 
+  /** In a contest, the actors ticked for the other roll; nobody can be on both sides. */
+  #opposing(side) {
+    const st = this.dmmRolls.draft;
+    return new Set(st.mode === 'contest' ? st.sides.find(s => s !== side).sel : []);
+  }
+
   /** Pinned actors, then everyone with a token on the scene, then any added by a group button. */
   #listedActors() {
     const out = new Map();
@@ -186,20 +240,23 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const st = this.dmmRolls.draft;
     const side = this.#current;
     const sel = new Set(side.sel);
+    const opposing = this.#opposing(side);
     const pins = new Set(this.#pins);
     const q = this.dmmRolls.query.trim().toLowerCase();
     const listed = this.#listedActors().filter(a => !q || a.name.toLowerCase().includes(q));
     const row = a => ({
       uuid: a.uuid, name: a.name, img: a.img, on: sel.has(a.uuid), pinned: pins.has(a.uuid),
       mod: sideModifier(a, side), holder: HOLDERS[a.type] ?? null,
+      opposing: opposing.has(a.uuid) && !sel.has(a.uuid),
+      parts: sel.has(a.uuid) ? partButtons(a) : [],
     });
     const multi = side.picks.length > 1;
+    const selectedActors = actorsOf(side);
     // With several options picked, each picked tag gets an × to take it out.
     const tag = (pick, label, icon) => {
       const on = side.picks.includes(pick);
-      return { pick, label, icon, on, removable: multi && on };
+      return { pick, label, icon, on, removable: multi && on, unavailable: this.#unavailable(selectedActors, pick) };
     };
-    const selectedActors = side.sel.map(u => fromUuidSync(u)).filter(Boolean);
     const tools = toolsOf(selectedActors);
     // Tools picked from "More tools…" alongside other options show as tags too.
     const pickedTools = multi ? side.picks.map(p => parsePick(p)).filter(p => p.kind === 'tool' && !tools.some(t => t.key === p.key))
@@ -214,6 +271,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const names = s.sel.map(u => fromUuidSync(u)?.name).filter(Boolean);
       const words = optionsName(s.picks);
       return {
+        swap: swapWords(s),
         index: i, lead: i === 0 ? 'Roll off' : 'vs', focused: st.side === i,
         who: names.length ? whoLabel(names) : 'Pick actors…', verb: names.length > 1 ? 'roll' : 'rolls',
         nameParts: orParts(words.names), kind: sentenceKind(words.kind), hasAbility: hasAbilityChoice(s.picks),
@@ -238,6 +296,9 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       need: st.need, step: st.step, points: st.score === 'points',
       scoreOptions: [{ key: 'count', label: 'in total', selected: st.score === 'count' }, { key: 'points', label: 'one per', selected: st.score === 'points' }],
       sentenceSides,
+      swap: swapWords(st.sides[0]),
+      // The card can't be posted while a swap is offered, so there's nothing to preview.
+      canPreview: !this.#activeSides().some(swapWords),
       typeHideable, hideType: st.hideType && typeHideable,
       preview: this.#activeSides().map((s, i) => cardHeading({
         picks: s.picks, ability: s.ability, dc: this.#dc(), showDc: st.showDc, hideType: st.hideType && typeHideable,
@@ -251,6 +312,8 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       skills: skills().map(s => tag(`skill:${s.key}`, s.label)),
       tools: [...tools, ...pickedTools].map(t => tag(`tool:${t.key}`, t.label)),
       moreTools: allTools().map(t => ({ ...t, selected: !multi && kind === 'tool' && key === t.key })),
+      // Any tool will do: whether an actor can roll one doesn't depend on which.
+      moreToolsUnavailable: unavailable(selectedActors, 'tool:'),
       moreToolOn: !multi && kind === 'tool' && !tools.some(t => t.key === key),
       dice: DICE.map(d => tag(`dice:${d}`, d, DICE_ICONS[d])),
       diceText: st.diceText, diceOn: kind === 'dice' && !DICE.includes(key),
@@ -260,6 +323,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       resolutions: RESOLUTIONS.map(r => ({ ...r, on: st.resolve === r.key })),
       note: st.note,
       canRequest: st.mode === 'contest' ? st.sides.every(s => s.sel.length) : side.sel.length > 0,
+      blocked: this.#blocked(),
     };
   }
 
@@ -275,6 +339,24 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #activeSides() {
     const st = this.dmmRolls.draft;
     return st.mode === 'contest' ? st.sides : [st.sides[0]];
+  }
+
+  /** Why this pick can't be made here, or ''. A rest has no result to contest. */
+  #unavailable(actors, pick) {
+    if (this.dmmRolls.draft.mode === 'contest' && isRestPick(pick)) return "Rests can't be contested";
+    return unavailable(actors, pick);
+  }
+
+  /** Why the request can't be posted: a picked roll its actors can't make, from a preset or ticked since. */
+  #blocked() {
+    for (const side of this.#activeSides()) {
+      const actors = actorsOf(side);
+      for (const pick of side.picks) {
+        const reason = this.#unavailable(actors, pick);
+        if (reason) return `${pickTitle(pick, null)}: ${reason}`;
+      }
+    }
+    return '';
   }
 
   /** The DC the request carries: none when the switch is off or the field isn't a number. */
@@ -421,7 +503,12 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Click picks just this roll; shift-click, or a picked tag's ×, adds or removes it as an option. */
   static #onPick(event, target) {
     const pick = target.dataset.pick;
-    if (event.shiftKey || event.target.closest('[data-remove]')) this.#togglePick(pick);
+    const toggle = event.shiftKey || !!event.target.closest('[data-remove]');
+    const side = this.#current;
+    // An option already picked can still be taken out.
+    const removing = toggle && side.picks.includes(pick);
+    if (!removing && this.#unavailable(actorsOf(side), pick)) return;
+    if (toggle) this.#togglePick(pick);
     else this.#setPick(pick);
     this.render();
   }
@@ -434,14 +521,35 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.render();
   }
 
-  /** Ticks everyone aboard a vehicle or in a group, adding them to the list if they weren't on it. */
+  /**
+   * Ticks a holder's members in its place, adding them to the list if they
+   * weren't on it: one part from its button, everyone from the icon.
+   */
   static #onSelectMembers(event, target) {
-    const members = membersOf(fromUuidSync(target.closest('[data-uuid]').dataset.uuid));
-    if (!members.length) return ui.notifications.info('Nobody is aboard or in it yet.');
-    for (const a of members) this.dmmRolls.extra.add(a.uuid);
-    this.#current.sel = addToSelection(this.#current.sel, members.map(a => a.uuid));
-    this.dmmRolls.appliedPreset = null;
+    const holder = fromUuidSync(target.closest('[data-uuid]').dataset.uuid);
+    if (!holder) return;
+    const parts = target.dataset.part ? [target.dataset.part] : HOLDERS[holder.type].parts.map(p => p.part);
+    this.#swap(this.#current, holder, parts);
     this.render();
+  }
+
+  /** From the sentence: swap every ticked holder that can't roll and has someone in this part. */
+  static #onSwapHolders(event, target) {
+    const side = this.dmmRolls.draft.sides[Number(target.dataset.side)];
+    for (const holder of stuckHolders(side)) this.#swap(side, holder, [target.dataset.part]);
+    this.render();
+  }
+
+  /** Tick a holder's members in its place, or say why there's nobody to tick. */
+  #swap(side, holder, parts) {
+    const everyone = parts.flatMap(p => membersIn(holder, p));
+    if (!everyone.length) return ui.notifications.info(`${holder.name} has nobody to add.`);
+    const opposing = this.#opposing(side);
+    const members = everyone.filter(a => !opposing.has(a.uuid));
+    if (!members.length) return ui.notifications.info(`Everyone from ${holder.name} is already in the other roll.`);
+    for (const a of members) this.dmmRolls.extra.add(a.uuid);
+    side.sel = swapForMembers(side.sel, holder.uuid, members.map(a => a.uuid));
+    this.dmmRolls.appliedPreset = null;
   }
 
   static async #onPin(event, target) {
@@ -452,7 +560,8 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static #onSelectGroup(event, target) {
-    const actors = this.#group(target.dataset.group);
+    const opposing = this.#opposing(this.#current);
+    const actors = this.#group(target.dataset.group).filter(a => !opposing.has(a.uuid));
     for (const a of actors) this.dmmRolls.extra.add(a.uuid);
     this.#current.sel = actors.map(a => a.uuid);
     this.dmmRolls.appliedPreset = null;
@@ -471,7 +580,13 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static #onToggleIncludeDc() { this.dmmRolls.draft.includeDc = !this.dmmRolls.draft.includeDc; this.dmmRolls.appliedPreset = null; this.render(); }
   static #onSetResolve(event, target) { this.dmmRolls.draft.resolve = target.dataset.resolve; this.render(); }
   static #onSetRollMode(event, target) { this.dmmRolls.draft.rollMode = target.dataset.rollMode; this.render(); }
-  static #onFocusSide(event, target) { this.dmmRolls.draft.side = Number(target.dataset.side); this.render(); }
+  /** Anywhere on a contest line; its ability list keeps its own clicks, since a render would close it. */
+  static #onFocusSide(event, target) {
+    const side = Number(target.dataset.side);
+    if (event.target.closest('select') || this.dmmRolls.draft.side === side) return;
+    this.dmmRolls.draft.side = side;
+    this.render();
+  }
 
   /* ── Presets ─────────────────────────────────────────────────────────── */
 
@@ -510,6 +625,17 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /* ── Request ─────────────────────────────────────────────────────────── */
 
+  /** Rests are dnd5e's to run: its request card, and its dialogs for any rested straight away. */
+  async #requestRest(type, actors) {
+    const { resolve, note } = this.dmmRolls.draft;
+    let message;
+    this.dmmRolls.sending = true;
+    try { message = await postRestRequest(actors, type, note.trim()); } finally { this.dmmRolls.sending = false; }
+    if (!message) return;
+    this.close();
+    if (resolve !== 'chat') await restNow(message, actors.filter(a => resolve === 'all' || !a.hasPlayerOwner));
+  }
+
   static async #onRequest() {
     if (this.dmmRolls.sending) return;
     this.#dropMissing();
@@ -521,6 +647,9 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       rows: s.sel.map(actor => ({ actor })),
     }));
     if (sides.some(s => !s.rows.length)) return ui.notifications.warn('Pick at least one actor to roll.');
+    const blocked = this.#blocked();
+    if (blocked) return ui.notifications.warn(blocked);
+    if (isRestPick(sides[0].pick)) return this.#requestRest(parsePick(sides[0].pick).key, actorsOf(st.sides[0]));
     const dc = this.#dc();
     let message;
     this.dmmRolls.sending = true;
