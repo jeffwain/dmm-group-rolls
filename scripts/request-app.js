@@ -4,9 +4,9 @@
  * card. Roll, Group Roll and Contested Roll share the same pickers.
  */
 import { MODULE_ID } from './constants.js';
-import { article, canHideType, isRestPick, orderActors, orList, orParts, parsePick, swapForMembers, togglePick, whoLabel } from './rules.js';
+import { article, canHideType, isFinalPick, isRestPick, orderActors, orList, orParts, parsePick, swapForMembers, takesDc, togglePick, whoLabel } from './rules.js';
 import {
-  abilities, allTools, bestOptionFor, canRoll, cardHeading, defaultAbility, DICE, DICE_ICONS, modifierLabel, optionsName, OTHERS, pickTitle,
+  abilities, allTools, bestOptionFor, canRoll, cardHeading, defaultAbility, DICE, DICE_ICONS, modifierLabel, notDowned, optionsName, OTHERS, pickTitle,
   ROLL_MODE_OPTIONS, skills, toolLabel, toolsOf,
 } from './catalog.js';
 import { CARD_TYPE } from './card.js';
@@ -121,6 +121,9 @@ const swapWords = side => {
   }
   return parts.size ? orParts([...parts.keys()]).map(w => ({ text: w.text, part: w.name ? parts.get(w.text) : null })) : null;
 };
+
+/** Rests and death saves are each actor's own: nothing to add up for a group or compare in a contest. */
+const STANDARD_ONLY = 'Rests and death saves are for standard rolls only';
 
 export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
@@ -248,6 +251,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       uuid: a.uuid, name: a.name, img: a.img, on: sel.has(a.uuid), pinned: pins.has(a.uuid),
       mod: sideModifier(a, side), holder: HOLDERS[a.type] ?? null,
       opposing: opposing.has(a.uuid) && !sel.has(a.uuid),
+      notDowned: sel.has(a.uuid) && side.picks.some(p => notDowned(a, p)),
       parts: sel.has(a.uuid) ? partButtons(a) : [],
     });
     const multi = side.picks.length > 1;
@@ -280,7 +284,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }) : [];
 
     return {
-      modes: [['roll', 'Roll'], ['group', 'Group Roll'], ['contest', 'Contested Roll']].map(([k, label]) => ({ key: k, label, on: st.mode === k })),
+      modes: [['roll', 'Roll'], ['group', 'Group Roll'], ['contest', 'Contested Roll']].map(([k, label]) => ({ key: k, label, on: st.mode === k, unavailable: this.#modeUnavailable(k) })),
       contest: st.mode === 'contest', group: st.mode === 'group',
       countLabel: `${sel.size} actor${sel.size === 1 ? '' : 's'}${st.mode === 'contest' ? (st.side === 0 ? ' in first roll' : ' in second roll') : ' selected'}`,
       query: this.dmmRolls.query,
@@ -290,7 +294,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
         return orderActors([...byUuid.keys()], { sel: side.sel, pins: [...pins] }).map(u => row(byUuid.get(u)));
       })(),
       lead: `Roll ${hasDc ? 'a' : article(name)}`,
-      dc: st.dc, hasDc, showDc: st.showDc, includeDc: st.includeDc, hideDc: !st.includeDc,
+      dc: st.dc, hasDc, showDc: st.showDc, includeDc: st.includeDc && this.#takesDc, hideDc: !st.includeDc || !this.#takesDc, dcFixed: !this.#takesDc,
       nameParts: orParts(names), kind: sentenceKind(kindWord), hasAbility, dcDim: !(hasDc && st.showDc),
       abilityOptions: abilities().map(a => ({ ...a, selected: a.key === side.ability })),
       need: st.need, step: st.step, points: st.score === 'points',
@@ -341,10 +345,16 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return st.mode === 'contest' ? st.sides : [st.sides[0]];
   }
 
-  /** Why this pick can't be made here, or ''. A rest has no result to contest. */
+  /** Why this pick can't be made here, or ''. */
   #unavailable(actors, pick) {
-    if (this.dmmRolls.draft.mode === 'contest' && isRestPick(pick)) return "Rests can't be contested";
+    if (this.dmmRolls.draft.mode !== 'roll' && isFinalPick(pick)) return STANDARD_ONLY;
     return unavailable(actors, pick);
+  }
+
+  /** Why the dialog can't switch to this mode, or ''. The mode it's in stays available. */
+  #modeUnavailable(mode) {
+    const st = this.dmmRolls.draft;
+    return mode !== 'roll' && mode !== st.mode && st.sides[0].picks.some(isFinalPick) ? STANDARD_ONLY : '';
   }
 
   /** Why the request can't be posted: a picked roll its actors can't make, from a preset or ticked since. */
@@ -359,11 +369,13 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return '';
   }
 
-  /** The DC the request carries: none when the switch is off or the field isn't a number. */
+  get #takesDc() { return this.#activeSides().every(s => takesDc(s.picks)); }
+
+  /** The DC the request carries: none when the roll takes none, the switch is off or the field isn't a number. */
   #dc() {
     const st = this.dmmRolls.draft;
     const dc = Number.parseInt(st.dc);
-    return st.includeDc && Number.isFinite(dc) ? dc : null;
+    return st.includeDc && this.#takesDc && Number.isFinite(dc) ? dc : null;
   }
 
   /* ── Rendering ───────────────────────────────────────────────────────── */
@@ -492,7 +504,13 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /* ── Actions ─────────────────────────────────────────────────────────── */
 
-  static #onSetMode(event, target) { this.dmmRolls.draft.mode = target.dataset.mode; this.dmmRolls.draft.side = 0; this.render(); }
+  static #onSetMode(event, target) {
+    const { mode } = target.dataset;
+    if (this.#modeUnavailable(mode)) return;
+    this.dmmRolls.draft.mode = mode;
+    this.dmmRolls.draft.side = 0;
+    this.render();
+  }
 
   static #onReset() {
     this.dmmRolls.draft = RollRequestApp.#initialState();
@@ -577,7 +595,13 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.render();
   }
 
-  static #onToggleIncludeDc() { this.dmmRolls.draft.includeDc = !this.dmmRolls.draft.includeDc; this.dmmRolls.appliedPreset = null; this.render(); }
+  /** Does nothing while the roll takes no DC; the choice is kept for the next roll that does. */
+  static #onToggleIncludeDc() {
+    if (!this.#takesDc) return;
+    this.dmmRolls.draft.includeDc = !this.dmmRolls.draft.includeDc;
+    this.dmmRolls.appliedPreset = null;
+    this.render();
+  }
   static #onSetResolve(event, target) { this.dmmRolls.draft.resolve = target.dataset.resolve; this.render(); }
   static #onSetRollMode(event, target) { this.dmmRolls.draft.rollMode = target.dataset.rollMode; this.render(); }
   /** Anywhere on a contest line; its ability list keeps its own clicks, since a render would close it. */

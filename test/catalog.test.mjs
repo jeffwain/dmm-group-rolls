@@ -8,7 +8,7 @@ globalThis.CONFIG = { DND5E: {
   abilities: { wis: { label: 'Wisdom', abbreviation: 'wis' }, dex: { label: 'Dexterity', abbreviation: 'dex' } },
 } };
 globalThis.dnd5e = { documents: { Trait: { keyLabel: key => ({ alchemist: "Alchemist's Supplies", thief: "Thieves' Tools" })[key] } } };
-const { canRoll, cardHeading, toolsOf } = await import('../scripts/catalog.js');
+const { canRoll, cardHeading, notDowned, toolsOf } = await import('../scripts/catalog.js');
 
 test('toolsOf lists tools any selected actor is proficient with', () => {
   const rogue = { system: { tools: { thief: { value: 1 }, alchemist: { value: 0 } } } };
@@ -44,6 +44,15 @@ test('canRoll: a vehicle has abilities and initiative, but no skills, tools or r
 test('canRoll: an encounter or an actor with no system data only rolls dice', () => {
   assert.deepEqual(rollable({ type: 'encounter', system: { isGroup: true } }), ['dice:2d6']);
   assert.deepEqual(rollable({ type: 'vehicle' }), ['dice:2d6']);
+});
+
+test('notDowned: only an actor with HP left, for a death save', () => {
+  const at = value => ({ system: { attributes: { death: {}, hp: { value } } } });
+  assert.equal(notDowned(at(7), 'other:death'), true);
+  assert.equal(notDowned(at(0), 'other:death'), false);
+  assert.equal(notDowned(at(7), 'skill:prc'), false);
+  // A vehicle has HP but no death saves.
+  assert.equal(notDowned({ system: { attributes: { hp: { value: 7 } } } }, 'other:death'), false);
 });
 
 /** A heading as the card reads it: "Roll a DC 15 Perception (WIS) Check". */

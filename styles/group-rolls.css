@@ -373,6 +373,17 @@
     white-space: nowrap;
   }
 
+  .dmm-roll-request-actor-dove {
+    flex: none;
+    color: var(--dmm-rr-faint);
+    font-size: 0.6875rem;
+  }
+
+  /* Ticked for a death save, but above 0 HP. */
+  .dmm-roll-request-actor:where(.is-not-downed) .dmm-roll-request-actor-name {
+    color: var(--dmm-rr-faint);
+  }
+
   .dmm-roll-request-actor-mod {
     min-inline-size: 2.4em;
     color: var(--dmm-rr-muted);

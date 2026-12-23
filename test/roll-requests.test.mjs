@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   addToSelection, allowedPatch, article, bestOption, canChangeRoll, canHideType, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick,
   isFinalPick, isJudged, isRestPick, keepResult, margin, marksFor, orList, orParts, outcome, parsePick, orderActors, requestToCard, rowIndex, rowSuccesses,
-  showContestScores, sideOptions, signed, swapForMembers, togglePick, whoLabel,
+  showContestScores, sideOptions, signed, swapForMembers, takesDc, togglePick, whoLabel,
 } from '../scripts/rules.js';
 
 test('togglePick: shift-click adds or removes an option, keeping the last', () => {
@@ -134,6 +134,12 @@ test('actor rows: checked in the order they were checked, then pinned, then the 
 test('adding members appends the unchecked ones after the current selection', () => {
   assert.deepEqual(addToSelection(['a', 'b'], ['c', 'a', 'd', 'c']), ['a', 'b', 'c', 'd']);
   assert.deepEqual(addToSelection([], []), []);
+});
+
+test('takesDc: every roll but the Other row', () => {
+  assert.equal(takesDc(['skill:arc', 'save:dex']), true);
+  assert.equal(takesDc(['dice:2d6']), true);
+  for (const key of ['death', 'init', 'conc', 'short', 'long']) assert.equal(takesDc([`other:${key}`]), false);
 });
 
 test('swapForMembers: members replace their vehicle or group, and none tick twice', () => {

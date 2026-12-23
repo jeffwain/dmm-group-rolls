@@ -107,6 +107,11 @@ export function isFinalPick(pick) {
   return isRestPick(pick) || isDeathPick(pick);
 }
 
+/** Whether the GM can set a DC for these picks: not for the Other row, which dnd5e runs by its own rules. */
+export function takesDc(picks) {
+  return picks.every(p => parsePick(p).kind !== 'other');
+}
+
 /** The DC a pick uses: death saves are always 10. */
 export function effectiveDc(pick, dc) {
   const { kind, key } = parsePick(pick);

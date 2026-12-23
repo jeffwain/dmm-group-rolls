@@ -43,7 +43,7 @@ Roll between two sets of actors.
 
 ## 3. Set the Roll Criteria
 For each roll you can optionally set success criteria:
-- DC of the roll, either visible to players or hidden _(all rolls)_
+- DC of the roll, either visible to players or hidden _(all rolls except initiative, concentration, death saves and rests)_
 - Number of successes needed _(group rolls)_
 - The threshold at which additional successes are counted, for example each +10 above counts as an additional success _(group rolls)_
 - Whether the highest total or the most successes wins _(contested rolls)_
@@ -57,7 +57,7 @@ The available roll types are as follows:
 - Skill checks, and optionally change the Ability used in the check
 - Tool checks, displaying tools selected actors have Proficiency with
 - Dice roll, either a defined die like a d20 or a formula like 2d6
-- Predefined rolls like Death Saves
+- Predefined rolls like Death Saves. Rests and death saves are for standard rolls only.
 
 You can also **save any roll you've created** as a preset which will display at the bottom of the Roll Type list under presets.
 

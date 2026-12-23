@@ -2,7 +2,7 @@
  * What can be requested, read from dnd5e's CONFIG so homebrew skills and
  * tools show up. Labels and default abilities only; rolling is in rolling.js.
  */
-import { article, bestOption, canHideType, effectiveDc, orList, parsePick, signed } from './rules.js';
+import { article, bestOption, canHideType, effectiveDc, isDeathPick, orList, parsePick, signed } from './rules.js';
 
 export const DICE = ['1d2', '1d4', '1d6', '1d8', '1d10', '1d12', '1d20', '1d100'];
 
@@ -176,6 +176,11 @@ export function canRoll(actor, pick) {
   if (key === 'conc') return !!sys?.attributes?.concentration;
   // Rests are for characters and NPCs.
   return !!sys?.isCreature;
+}
+
+/** Whether the pick is a death save this actor doesn't need: dnd5e won't roll one above 0 HP. */
+export function notDowned(actor, pick) {
+  return isDeathPick(pick) && canRoll(actor, pick) && actor.system.attributes.hp?.value > 0;
 }
 
 /** The option this actor rolls best, each with the actor's own ability. */

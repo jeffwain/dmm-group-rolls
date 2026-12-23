@@ -1,8 +1,9 @@
 {{#*inline "rowPartial"}}
-  <li class="dmm-roll-request-actor {{#if on}}is-on{{/if}} {{#if opposing}}is-opposing{{/if}}" data-uuid="{{uuid}}" {{#if opposing}}data-tooltip="Already in the other roll"{{/if}}>
+  <li class="dmm-roll-request-actor {{#if on}}is-on{{/if}} {{#if opposing}}is-opposing{{/if}} {{#if notDowned}}is-not-downed{{/if}}" data-uuid="{{uuid}}" {{#if opposing}}data-tooltip="Already in the other roll"{{/if}}>
     <input type="checkbox" id="dmm-rr-{{uuid}}" data-action="toggleActor" {{checked (or on opposing)}} {{disabled opposing}}>
     <span class="dmm-roll-request-actor-title">
       <label for="dmm-rr-{{uuid}}" class="dmm-roll-request-actor-name">{{name}}</label>
+      {{#if notDowned}}<i class="dmm-roll-request-actor-dove fa-solid fa-dove" role="img" data-tooltip="I'm not dead yet!" aria-label="I'm not dead yet!"></i>{{/if}}
       {{#if (and holder (not (or on opposing)))}}
         <button type="button" class="dmm-roll-request-actor-kind" data-action="selectMembers" data-tooltip="{{holder.tooltip}}" aria-label="{{holder.tooltip}}"><i class="{{holder.icon}}" inert></i></button>
       {{/if}}
@@ -78,10 +79,11 @@
         <span class="dmm-roll-request-label">Type</span>
         <div class="dmm-roll-request-segment" role="group" aria-label="Roll type">
           {{#each modes}}
-            <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="setMode" data-mode="{{key}}" aria-pressed="{{on}}">{{label}}</button>
+            <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="setMode" data-mode="{{key}}" aria-pressed="{{on}}" {{#if unavailable}}aria-disabled="true" data-tooltip="{{unavailable}}"{{/if}}>{{label}}</button>
           {{/each}}
         </div>
-        <button type="button" class="dmm-roll-request-switch" role="switch" aria-checked="{{hideDc}}" data-action="toggleIncludeDc">
+        <button type="button" class="dmm-roll-request-switch" role="switch" aria-checked="{{hideDc}}" data-action="toggleIncludeDc"
+          {{#if dcFixed}}aria-disabled="true" data-tooltip="This roll doesn't take a DC"{{/if}}>
           <span class="dmm-roll-request-switch-track" aria-hidden="true"></span>
           Hide DC
         </button>
