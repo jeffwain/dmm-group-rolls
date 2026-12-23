@@ -1,3 +1,9 @@
+# v1.2.1
+
+- Styling fixes
+- Readme update for launch
+- Multiselect toggle
+
 # v1.2.0
 
 - Fix roll card and request dialog bugs

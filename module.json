@@ -10,7 +10,7 @@
     }
   ],
   "license": "LICENSE",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "compatibility": {
     "minimum": "14",
     "verified": "14.371"
