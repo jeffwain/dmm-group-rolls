@@ -8,6 +8,16 @@ npm run verify    # tests, node --check, templates (if handlebars is installed) 
 
 Tests cover the pure helpers in `scripts/rules.js` and `scripts/catalog.js`, plus the release tools. Foundry-coupled code is verified in-app.
 
+## Translating
+
+Text comes from Foundry's and dnd5e's own language files where they have the same thing (listed in `tools/english.mjs`); the rest is in `languages/en.json`, one `DMMGR.AREA` block per part of the module. To add a language, copy it to `languages/<code>.json`, translate the values and list it under `languages` in `module.json`.
+
+- Keep the `{placeholders}`; they can go anywhere in the text.
+- Texts with `one` and `other` forms change with a count. Add whichever forms the language has (`few`, `many`).
+- `ROLL.Lead.RollA` and `ROLL.Lead.RollAn` differ only by English's "a" and "an". Give both the same text if the language has no such split.
+
+The tests fail on a missing or unused key, and on text written straight into a template.
+
 ## Releasing
 
 `module.json`'s `version` and URLs are filled in at release during the build.

@@ -4,6 +4,7 @@
  * are there too. With no players list it falls back to its old spot above the
  * bastion button, under the scene controls.
  */
+import { t } from './i18n.js';
 import { RollRequestApp } from './request-app.js';
 
 const BUTTON_ID = 'dmm-roll-request-button';
@@ -16,7 +17,8 @@ export function placeLauncher() {
     button.type = 'button';
     button.id = BUTTON_ID;
     button.className = 'dmm-roll-request-launcher faded-ui';
-    button.innerHTML = '<i class="fa-solid fa-dice-d20" inert></i><span>Request Roll</span>';
+    button.innerHTML = '<i class="fa-solid fa-dice-d20" inert></i><span></span>';
+    button.querySelector('span').textContent = t('EDITOR.DND5E.Inline.RequestRoll');
     button.addEventListener('click', () => RollRequestApp.open());
   }
 

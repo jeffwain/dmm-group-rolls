@@ -1,0 +1,232 @@
+{
+  "DMMGR.ACTORS": {
+    "Action": {
+      "AddCrewAndPassengers": "Add crew and passengers",
+      "AddEncounterMembers": "Add all encounter members",
+      "AddGroupMembers": "Add all group members",
+      "ClearSelection": "Clear selection",
+      "Pin": "Pin {name}",
+      "SelectParty": "Select party",
+      "SelectPinned": "Select pinned",
+      "SelectPlayers": "Select logged-in players",
+      "SelectTokens": "Select from selected tokens",
+      "SwapForMembers": "Replace {name} with its {part} ({count})",
+      "Unpin": "Unpin {name}"
+    },
+    "Count": {
+      "InFirstRoll": {
+        "one": "{count} actor in first roll",
+        "other": "{count} actors in first roll"
+      },
+      "InSecondRoll": {
+        "one": "{count} actor in second roll",
+        "other": "{count} actors in second roll"
+      },
+      "Selected": {
+        "one": "{count} actor selected",
+        "other": "{count} actors selected"
+      }
+    },
+    "Names": {
+      "More": "{first}, {second} +{count}"
+    },
+    "NotDowned": {
+      "Tooltip": "I'm not dead yet!"
+    },
+    "Opposing": {
+      "Tooltip": "Already in the other roll"
+    },
+    "Selection": {
+      "Clear": "Clear",
+      "Pinned": "Pinned",
+      "Players": "Players (logged in)",
+      "Tokens": "Selected tokens"
+    },
+    "Swap": {
+      "Crew": "crew",
+      "Members": "members",
+      "Passengers": "passengers",
+      "Text": "Did you want to add {parts} instead?"
+    },
+    "Warning": {
+      "AllOpposing": "Everyone from {name} is already in the other roll.",
+      "NoMembers": "{name} has nobody to add."
+    }
+  },
+  "DMMGR.CARD": {
+    "Action": {
+      "AddAdvantage": "Roll with Advantage",
+      "AddDisadvantage": "Roll with Disadvantage",
+      "ChangeRoll": "Change roll",
+      "ClearRoll": "Clear Roll",
+      "EditResult": "Edit Result",
+      "MarkFailure": "Mark failure",
+      "MarkSuccess": "Mark success",
+      "RemoveAdvantage": "Remove Advantage",
+      "RemoveCharacter": "Remove Character",
+      "RemoveDisadvantage": "Remove Disadvantage",
+      "Reroll": "Reroll",
+      "RollWith": "Roll with"
+    },
+    "Advantage": {
+      "Abbreviation": "ADV"
+    },
+    "Disadvantage": {
+      "Abbreviation": "DIS"
+    },
+    "HiddenResult": {
+      "Tooltip": "Hidden from players"
+    },
+    "Status": {
+      "Rested": "Rested",
+      "Waiting": "Waiting"
+    },
+    "Summary": {
+      "GroupFails": "The group fails",
+      "GroupSucceeds": "The group succeeds",
+      "MarkRolls": "Mark each roll as a success or failure",
+      "NobodyWins": "Nobody wins",
+      "Successes": {
+        "one": "{value} of {count} success",
+        "other": "{value} of {count} successes"
+      },
+      "Tie": "Tie",
+      "WaitingForGM": "Waiting on the GM",
+      "WaitingForRolls": "Waiting on rolls",
+      "Wins": {
+        "one": "{names} wins",
+        "other": "{names} win"
+      }
+    },
+    "Warning": {
+      "GMNotConnected": "A GM needs to be connected to record this roll.",
+      "WholeNumber": "Enter a whole number."
+    }
+  },
+  "DMMGR.PRESET": {
+    "Action": {
+      "ConfirmDelete": "Delete?",
+      "DeleteNamed": "Delete preset {name}",
+      "Save": "Save preset"
+    },
+    "Name": {
+      "Group": "Group {name}",
+      "Label": "Preset name",
+      "WithDC": "{name} DC {dc}"
+    }
+  },
+  "DMMGR.REQUEST": {
+    "Action": {
+      "HideDC": "Hide DC",
+      "HideRollType": "Hide roll type from players",
+      "RemoveOption": "Remove option",
+      "Submit": "Request Roll in Chat"
+    },
+    "Contest": {
+      "AboveDC": "above DC",
+      "AtDC": "at DC",
+      "PickActors": "Pick actors…",
+      "Rolls": {
+        "one": "rolls",
+        "other": "roll"
+      },
+      "TotalResult": "total result value",
+      "TotalSuccesses": "total successes",
+      "Winner": "Winner",
+      "WinsBy": "Wins by",
+      "WinsByLabel": "Contest wins by"
+    },
+    "DC": {
+      "Hidden": "DC hidden from players",
+      "NotTaken": "This roll doesn't take a DC",
+      "Shown": "DC shown to players"
+    },
+    "Dice": {
+      "Label": "Custom dice formula"
+    },
+    "Group": {
+      "InTotal": "in total",
+      "MarginLabel": "Margin over the DC",
+      "NeededLabel": "Needed",
+      "Needs": "Group needs",
+      "OnePer": "one per",
+      "OverDC": "over the DC",
+      "ScoreLabel": "How the group scores",
+      "Successes": "successes"
+    },
+    "HideRollType": {
+      "Unavailable": "Only for a single check, save or other d20 roll"
+    },
+    "Mode": {
+      "Contest": "Contested Roll",
+      "Group": "Group Roll"
+    },
+    "Note": {
+      "Label": "Note",
+      "Placeholder": "Optional flavor text for the roll card"
+    },
+    "Preview": {
+      "Tooltip": "What will a player see?"
+    },
+    "Resolution": {
+      "All": {
+        "Hint": "Post the card and roll for every actor on it"
+      },
+      "Chat": {
+        "Hint": "Post the card; everyone rolls from it",
+        "Label": "Roll in Chat"
+      },
+      "Label": "Resolution",
+      "NPCs": {
+        "Hint": "Post the card and roll for actors no player owns"
+      }
+    },
+    "Sentence": {
+      "End": "{text}."
+    },
+    "Tools": {
+      "All": "All tools",
+      "More": "More tools…"
+    },
+    "Warning": {
+      "Blocked": "{roll}: {reason}",
+      "InvalidFormula": "\"{formula}\" isn't a dice formula.",
+      "NoActors": "Pick at least one actor to roll.",
+      "NotAvailable": "Not available for {names}",
+      "StandardOnly": "Rests and death saves are for standard rolls only"
+    }
+  },
+  "DMMGR.ROLL": {
+    "DC": {
+      "At": "at DC {dc}",
+      "Value": "DC {dc}"
+    },
+    "Lead": {
+      "RollA": "Roll a",
+      "RollAn": "Roll an",
+      "RollOff": "Roll off",
+      "Versus": "vs"
+    },
+    "Name": {
+      "Dice": "{name} Roll",
+      "WithAbility": "{name} ({ability})"
+    },
+    "TypeHidden": {
+      "Tooltip": "Roll type hidden from players"
+    },
+    "Versus": "{first} vs {second}"
+  },
+  "DMMGR.SETTINGS": {
+    "PlayerReroll": {
+      "hint": "Players can clear, reroll and change advantage on roll card rows for actors they own. The GM always can.",
+      "name": "Allow players to reroll"
+    },
+    "ReplaceGroupRequests": {
+      "hint": "Group sheet skill checks, saving throws and Tidy's ability checks post this module's roll card instead of dnd5e's. Rests keep dnd5e's card.",
+      "name": "Use the roll card for group requests"
+    }
+  },
+  "TYPES.ChatMessage": {
+    "dmm-group-rolls.rollRequest": "Roll Request"
+  }
+}

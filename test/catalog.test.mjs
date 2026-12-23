@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { i18n } from '../tools/english.mjs';
 
+globalThis.game = { i18n };
 // catalog.js reads dnd5e's CONFIG and Trait labels; stand in for both.
 globalThis.CONFIG = { DND5E: {
   tools: { alchemist: { ability: 'int' }, thief: { ability: 'dex' } },
@@ -8,7 +10,7 @@ globalThis.CONFIG = { DND5E: {
   abilities: { wis: { label: 'Wisdom', abbreviation: 'wis' }, dex: { label: 'Dexterity', abbreviation: 'dex' } },
 } };
 globalThis.dnd5e = { documents: { Trait: { keyLabel: key => ({ alchemist: "Alchemist's Supplies", thief: "Thieves' Tools" })[key] } } };
-const { canRoll, cardHeading, notDowned, toolsOf } = await import('../scripts/catalog.js');
+const { canRoll, cardHeading, notDowned, orList, orParts, toolsOf, whoLabel } = await import('../scripts/catalog.js');
 
 test('toolsOf lists tools any selected actor is proficient with', () => {
   const rogue = { system: { tools: { thief: { value: 1 }, alchemist: { value: 0 } } } };
@@ -53,6 +55,27 @@ test('notDowned: only an actor with HP left, for a death save', () => {
   assert.equal(notDowned(at(7), 'skill:prc'), false);
   // A vehicle has HP but no death saves.
   assert.equal(notDowned({ system: { attributes: { hp: { value: 7 } } } }, 'other:death'), false);
+});
+
+test('orList joins option names', () => {
+  assert.equal(orList(['Arcana']), 'Arcana');
+  assert.equal(orList(['Arcana', 'History']), 'Arcana or History');
+  assert.equal(orList(['Arcana', 'Investigation', 'History']), 'Arcana, Investigation, or History');
+});
+
+test('orParts marks the names apart from the commas and "or"', () => {
+  assert.deepEqual(orParts(['Nature', 'Perception', 'Persuasion']), [
+    { text: 'Nature', name: true }, { text: ', ', name: false }, { text: 'Perception', name: true },
+    { text: ', or ', name: false }, { text: 'Persuasion', name: true },
+  ]);
+  assert.deepEqual(orParts(['Arcana']), [{ text: 'Arcana', name: true }]);
+});
+
+test('whoLabel shortens to first names, then a count', () => {
+  assert.equal(whoLabel(['Milton Murderhoof', 'Eset Bodil']), 'Milton & Eset');
+  assert.equal(whoLabel(['A x', 'B y', 'C z', 'D w']), 'A, B +2');
+  assert.equal(whoLabel(['Milton Murderhoof']), 'Milton');
+  assert.equal(whoLabel([]), '');
 });
 
 /** A heading as the card reads it: "Roll a DC 15 Perception (WIS) Check". */

@@ -4,10 +4,11 @@
  * card. Roll, Group Roll and Contested Roll share the same pickers.
  */
 import { MODULE_ID } from './constants.js';
-import { article, canHideType, isFinalPick, isRestPick, orderActors, orList, orParts, parsePick, swapForMembers, takesDc, togglePick, whoLabel } from './rules.js';
+import { plural, t } from './i18n.js';
+import { canHideType, isFinalPick, isRestPick, orderActors, parsePick, swapForMembers, takesDc, togglePick } from './rules.js';
 import {
-  abilities, allTools, bestOptionFor, canRoll, cardHeading, defaultAbility, DICE, DICE_ICONS, modifierLabel, notDowned, optionsName, OTHERS, pickTitle,
-  ROLL_MODE_OPTIONS, skills, toolLabel, toolsOf,
+  abilities, allTools, bestOptionFor, canRoll, cardHeading, contestLead, defaultAbility, DICE, DICE_ICONS, modifierLabel, nameWithAbility, notDowned,
+  optionsName, orList, orParts, OTHERS, pickTitle, ROLL_MODE_OPTIONS, rollLead, skills, toolLabel, toolsOf, whoLabel,
 } from './catalog.js';
 import { CARD_TYPE } from './card.js';
 import { postRestRequest, restNow } from './rests.js';
@@ -32,40 +33,47 @@ const sideModifier = (actor, { picks, ability }) => (picks.length === 1
 
 /**
  * Actors that hold others. The icon after the name ticks everyone; once the
- * holder is ticked it opens into a button per part.
+ * holder is ticked it opens into a button per part. word: the part's name
+ * inside a sentence.
  */
 const HOLDERS = {
   vehicle: {
-    icon: 'fa-solid fa-sailboat', tooltip: 'Add crew and passengers',
+    icon: 'fa-solid fa-sailboat', tooltip: 'DMMGR.ACTORS.Action.AddCrewAndPassengers',
     parts: [
-      { part: 'crew', label: 'Crew', icon: 'fa-solid fa-user-group' },
-      { part: 'passengers', label: 'Passengers', icon: 'fa-solid fa-suitcase' },
+      { part: 'crew', label: 'DND5E.VEHICLE.Crew.Label', word: 'DMMGR.ACTORS.Swap.Crew', icon: 'fa-solid fa-user-group' },
+      { part: 'passengers', label: 'DND5E.VEHICLE.Crew.Passengers', word: 'DMMGR.ACTORS.Swap.Passengers', icon: 'fa-solid fa-suitcase' },
     ],
   },
   group: {
-    icon: 'fa-solid fa-people-group', tooltip: 'Add all group members',
-    parts: [{ part: 'members', label: 'Members', icon: 'fa-solid fa-people-group' }],
+    icon: 'fa-solid fa-people-group', tooltip: 'DMMGR.ACTORS.Action.AddGroupMembers',
+    parts: [{ part: 'members', label: 'DND5E.Group.Member.other', word: 'DMMGR.ACTORS.Swap.Members', icon: 'fa-solid fa-people-group' }],
   },
   encounter: {
-    icon: 'fa-solid fa-dragon', tooltip: 'Add all encounter members',
-    parts: [{ part: 'members', label: 'Members', icon: 'fa-solid fa-dragon' }],
+    icon: 'fa-solid fa-dragon', tooltip: 'DMMGR.ACTORS.Action.AddEncounterMembers',
+    parts: [{ part: 'members', label: 'DND5E.Group.Member.other', word: 'DMMGR.ACTORS.Swap.Members', icon: 'fa-solid fa-dragon' }],
   },
 };
 
 /** The quick-select buttons above the actor list. */
 const GROUP_BUTTONS = [
-  { group: 'pinned', icon: 'fa-solid fa-star', label: 'Pinned', aria: 'Select pinned' },
-  { group: 'players', icon: 'fa-solid fa-user', label: 'Players (logged in)', aria: 'Select logged-in players' },
-  { group: 'party', icon: 'fa-solid fa-users', label: 'Party', aria: 'Select party' },
-  { group: 'tokens', icon: 'fa-solid fa-crosshairs', label: 'Selected tokens', aria: 'Select from selected tokens' },
-  { group: 'none', icon: 'fa-solid fa-xmark', label: 'Clear', aria: 'Clear selection' },
+  { group: 'pinned', icon: 'fa-solid fa-star', label: 'DMMGR.ACTORS.Selection.Pinned', aria: 'DMMGR.ACTORS.Action.SelectPinned' },
+  { group: 'players', icon: 'fa-solid fa-user', label: 'DMMGR.ACTORS.Selection.Players', aria: 'DMMGR.ACTORS.Action.SelectPlayers' },
+  { group: 'party', icon: 'fa-solid fa-users', label: 'DND5E.Group.TypeParty', aria: 'DMMGR.ACTORS.Action.SelectParty' },
+  { group: 'tokens', icon: 'fa-solid fa-crosshairs', label: 'DMMGR.ACTORS.Selection.Tokens', aria: 'DMMGR.ACTORS.Action.SelectTokens' },
+  { group: 'none', icon: 'fa-solid fa-xmark', label: 'DMMGR.ACTORS.Selection.Clear', aria: 'DMMGR.ACTORS.Action.ClearSelection' },
+];
+
+const MODES = [
+  { key: 'roll', label: 'DND5E.Roll' },
+  { key: 'group', label: 'DMMGR.REQUEST.Mode.Group' },
+  { key: 'contest', label: 'DMMGR.REQUEST.Mode.Contest' },
 ];
 
 /** What happens once the card is posted: nobody, the NPCs, or everyone rolls straight away. */
 const RESOLUTIONS = [
-  { key: 'chat', label: 'Roll in chat', hint: 'Post the card; everyone rolls from it' },
-  { key: 'npcs', label: 'Roll NPCs only', hint: 'Post the card and roll for actors no player owns' },
-  { key: 'all', label: 'Roll all', hint: 'Post the card and roll for every actor on it' },
+  { key: 'chat', label: 'DMMGR.REQUEST.Resolution.Chat.Label', hint: 'DMMGR.REQUEST.Resolution.Chat.Hint' },
+  { key: 'npcs', label: 'COMBAT.RollNPC', hint: 'DMMGR.REQUEST.Resolution.NPCs.Hint' },
+  { key: 'all', label: 'COMBAT.RollAll', hint: 'DMMGR.REQUEST.Resolution.All.Hint' },
 ];
 
 /** Below this many actors on open, the group buttons stack with their labels. */
@@ -88,14 +96,19 @@ const membersIn = (holder, part) => {
 const partButtons = actor => (HOLDERS[actor.type]?.parts ?? [])
   .map(p => ({ ...p, count: membersIn(actor, p.part).length }));
 
-/** The sentence ends on its kind: "Check." and "Saving Throw." take a full stop. */
-const sentenceKind = kind => (kind === 'Check' || kind === 'Saving Throw' ? `${kind}.` : kind);
+/** The sentence ends on its kind: "Check.", "Saving Throw." or "Roll". */
+const SENTENCE_KINDS = { check: 'DND5E.CHECK.Title', save: 'DND5E.SavingThrow', dice: 'DND5E.Roll' };
+const sentenceKind = kind => {
+  if (!kind) return '';
+  const text = t(SENTENCE_KINDS[kind]);
+  return kind === 'dice' ? text : t('DMMGR.REQUEST.Sentence.End', { text });
+};
 
 /** A skill or tool names its ability ("Perception (WIS)"); anything else names its kind. Several options join with "or". */
 const presetName = ({ picks, ability }) => {
   if (picks.length > 1) return optionsName(picks).name;
   const { kind } = parsePick(picks[0]);
-  if (kind === 'skill' || kind === 'tool') return pickTitle(picks[0], ability).replace(/ Check$/, '');
+  if (kind === 'skill' || kind === 'tool') return nameWithAbility(picks[0], ability);
   return pickTitle(picks[0], null);
 };
 
@@ -104,32 +117,34 @@ const actorsOf = side => side.sel.map(u => fromUuidSync(u)).filter(Boolean);
 /** Why these actors can't all roll the pick ("Not available for The Party"), or '' if they can. */
 const unavailable = (actors, pick) => {
   const names = actors.filter(a => !canRoll(a, pick)).map(a => a.name);
-  return names.length ? `Not available for ${orList(names)}` : '';
+  return names.length ? t('DMMGR.REQUEST.Warning.NotAvailable', { names: orList(names) }) : '';
 };
 
 /** Ticked holders that can't make one of the side's rolls. */
 const stuckHolders = side => actorsOf(side).filter(a => HOLDERS[a.type] && side.picks.some(p => !canRoll(a, p)));
 
 /**
- * "members, crew or passengers" in pieces: what could be ticked in place of
- * the side's stuck holders. Null when none is stuck or they're all empty.
+ * "Did you want to add members, crew or passengers instead?" in pieces: what
+ * could be ticked in place of the side's stuck holders. Null when none is
+ * stuck or they're all empty.
  */
 const swapWords = side => {
   const parts = new Map();
   for (const holder of stuckHolders(side)) {
-    for (const { part, label, count } of partButtons(holder)) if (count) parts.set(label.toLowerCase(), part);
+    for (const { part, word, count } of partButtons(holder)) if (count) parts.set(t(word), part);
   }
-  return parts.size ? orParts([...parts.keys()]).map(w => ({ text: w.text, part: w.name ? parts.get(w.text) : null })) : null;
+  if (!parts.size) return null;
+  // Split the sentence where its list goes, so a translation can put the list anywhere.
+  const [before, after = ''] = t('DMMGR.ACTORS.Swap.Text', { parts: '\n' }).split('\n');
+  const list = orParts([...parts.keys()]).map(w => ({ text: w.text, part: w.name ? parts.get(w.text) : null }));
+  return [{ text: before, part: null }, ...list, { text: after, part: null }];
 };
-
-/** Rests and death saves are each actor's own: nothing to add up for a group or compare in a contest. */
-const STANDARD_ONLY = 'Rests and death saves are for standard rolls only';
 
 export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: 'dmm-roll-request',
     classes: ['dmm-group-rolls', 'dmm-roll-request'],
-    window: { title: 'Request Roll', icon: 'fa-solid fa-dice-d20', resizable: true },
+    window: { title: 'EDITOR.DND5E.Inline.RequestRoll', icon: 'fa-solid fa-dice-d20', resizable: true },
     position: { width: 920, height: 640 },
     actions: {
       setMode: RollRequestApp.#onSetMode,
@@ -276,29 +291,29 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const words = optionsName(s.picks);
       return {
         swap: swapWords(s),
-        index: i, lead: i === 0 ? 'Roll off' : 'vs', focused: st.side === i,
-        who: names.length ? whoLabel(names) : 'Pick actors…', verb: names.length > 1 ? 'roll' : 'rolls',
+        index: i, lead: contestLead(i), focused: st.side === i,
+        who: names.length ? whoLabel(names) : t('DMMGR.REQUEST.Contest.PickActors'), verb: plural('DMMGR.REQUEST.Contest.Rolls', Math.max(1, names.length)),
         nameParts: orParts(words.names), kind: sentenceKind(words.kind), hasAbility: hasAbilityChoice(s.picks),
         abilityOptions: abilities().map(a => ({ ...a, selected: a.key === s.ability })),
       };
     }) : [];
 
     return {
-      modes: [['roll', 'Roll'], ['group', 'Group Roll'], ['contest', 'Contested Roll']].map(([k, label]) => ({ key: k, label, on: st.mode === k, unavailable: this.#modeUnavailable(k) })),
+      modes: MODES.map(m => ({ ...m, on: st.mode === m.key, unavailable: this.#modeUnavailable(m.key) })),
       contest: st.mode === 'contest', group: st.mode === 'group',
-      countLabel: `${sel.size} actor${sel.size === 1 ? '' : 's'}${st.mode === 'contest' ? (st.side === 0 ? ' in first roll' : ' in second roll') : ' selected'}`,
+      countLabel: plural(st.mode !== 'contest' ? 'DMMGR.ACTORS.Count.Selected' : (st.side === 0 ? 'DMMGR.ACTORS.Count.InFirstRoll' : 'DMMGR.ACTORS.Count.InSecondRoll'), sel.size),
       query: this.dmmRolls.query,
       stackGroups: this.dmmRolls.stackGroups, groupButtons: GROUP_BUTTONS,
       actorRows: (() => {
         const byUuid = new Map(listed.map(a => [a.uuid, a]));
         return orderActors([...byUuid.keys()], { sel: side.sel, pins: [...pins] }).map(u => row(byUuid.get(u)));
       })(),
-      lead: `Roll ${hasDc ? 'a' : article(name)}`,
+      lead: rollLead(name, hasDc),
       dc: st.dc, hasDc, showDc: st.showDc, includeDc: st.includeDc && this.#takesDc, hideDc: !st.includeDc || !this.#takesDc, dcFixed: !this.#takesDc,
       nameParts: orParts(names), kind: sentenceKind(kindWord), hasAbility, dcDim: !(hasDc && st.showDc),
       abilityOptions: abilities().map(a => ({ ...a, selected: a.key === side.ability })),
       need: st.need, step: st.step, points: st.score === 'points',
-      scoreOptions: [{ key: 'count', label: 'in total', selected: st.score === 'count' }, { key: 'points', label: 'one per', selected: st.score === 'points' }],
+      scoreOptions: [{ key: 'count', label: 'DMMGR.REQUEST.Group.InTotal', selected: st.score === 'count' }, { key: 'points', label: 'DMMGR.REQUEST.Group.OnePer', selected: st.score === 'points' }],
       sentenceSides,
       swap: swapWords(st.sides[0]),
       // The card can't be posted while a swap is offered, so there's nothing to preview.
@@ -306,11 +321,11 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       typeHideable, hideType: st.hideType && typeHideable,
       preview: this.#activeSides().map((s, i) => cardHeading({
         picks: s.picks, ability: s.ability, dc: this.#dc(), showDc: st.showDc, hideType: st.hideType && typeHideable,
-        lead: st.mode === 'contest' ? (i === 0 ? 'Roll off' : 'vs') : null,
+        lead: st.mode === 'contest' ? contestLead(i) : null,
       })),
       // "Wins by total successes at DC 15", "Wins by total result value above DC 15".
-      compareDcWord: st.compare === 'successes' ? 'at' : 'above',
-      compareOptions: [{ key: 'total', label: 'total result value', selected: st.compare === 'total' }, { key: 'successes', label: 'total successes', selected: st.compare === 'successes' }],
+      compareDc: st.compare === 'successes' ? 'DMMGR.REQUEST.Contest.AtDC' : 'DMMGR.REQUEST.Contest.AboveDC',
+      compareOptions: [{ key: 'total', label: 'DMMGR.REQUEST.Contest.TotalResult', selected: st.compare === 'total' }, { key: 'successes', label: 'DMMGR.REQUEST.Contest.TotalSuccesses', selected: st.compare === 'successes' }],
       saves: abilities().map(a => tag(`save:${a.key}`, a.label)),
       checks: abilities().map(a => tag(`check:${a.key}`, a.label)),
       skills: skills().map(s => tag(`skill:${s.key}`, s.label)),
@@ -321,7 +336,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       moreToolOn: !multi && kind === 'tool' && !tools.some(t => t.key === key),
       dice: DICE.map(d => tag(`dice:${d}`, d, DICE_ICONS[d])),
       diceText: st.diceText, diceOn: kind === 'dice' && !DICE.includes(key),
-      others: OTHERS.map(o => tag(`other:${o.key}`, o.label, o.icon)),
+      others: OTHERS.map(o => tag(`other:${o.key}`, t(o.label), o.icon)),
       presets, naming: this.dmmRolls.naming, defaultPresetName: this.#label(),
       rollModes: ROLL_MODE_OPTIONS.map(m => ({ ...m, on: st.rollMode === m.key })),
       resolutions: RESOLUTIONS.map(r => ({ ...r, on: st.resolve === r.key })),
@@ -334,9 +349,11 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Preset names: "Perception (WIS) DC 15", "Wisdom Saving Throw", "Athletics (STR) vs Acrobatics (DEX)". */
   #label() {
     const st = this.dmmRolls.draft;
-    if (st.mode === 'contest') return st.sides.map(s => presetName(s)).join(' vs ');
+    if (st.mode === 'contest') return t('DMMGR.ROLL.Versus', { first: presetName(st.sides[0]), second: presetName(st.sides[1]) });
     const dc = this.#dc();
-    return `${st.mode === 'group' ? 'Group ' : ''}${presetName(st.sides[0])}${dc !== null ? ` DC ${dc}` : ''}`;
+    let name = presetName(st.sides[0]);
+    if (st.mode === 'group') name = t('DMMGR.PRESET.Name.Group', { name });
+    return dc === null ? name : t('DMMGR.PRESET.Name.WithDC', { name, dc });
   }
 
   /** The sides the request will post: both in a contest, else the first. */
@@ -345,16 +362,19 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return st.mode === 'contest' ? st.sides : [st.sides[0]];
   }
 
-  /** Why this pick can't be made here, or ''. */
+  /**
+   * Why this pick can't be made here, or ''. Rests and death saves are each
+   * actor's own: nothing to add up for a group or compare in a contest.
+   */
   #unavailable(actors, pick) {
-    if (this.dmmRolls.draft.mode !== 'roll' && isFinalPick(pick)) return STANDARD_ONLY;
+    if (this.dmmRolls.draft.mode !== 'roll' && isFinalPick(pick)) return t('DMMGR.REQUEST.Warning.StandardOnly');
     return unavailable(actors, pick);
   }
 
   /** Why the dialog can't switch to this mode, or ''. The mode it's in stays available. */
   #modeUnavailable(mode) {
     const st = this.dmmRolls.draft;
-    return mode !== 'roll' && mode !== st.mode && st.sides[0].picks.some(isFinalPick) ? STANDARD_ONLY : '';
+    return mode !== 'roll' && mode !== st.mode && st.sides[0].picks.some(isFinalPick) ? t('DMMGR.REQUEST.Warning.StandardOnly') : '';
   }
 
   /** Why the request can't be posted: a picked roll its actors can't make, from a preset or ticked since. */
@@ -363,7 +383,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const actors = actorsOf(side);
       for (const pick of side.picks) {
         const reason = this.#unavailable(actors, pick);
-        if (reason) return `${pickTitle(pick, null)}: ${reason}`;
+        if (reason) return t('DMMGR.REQUEST.Warning.Blocked', { roll: pickTitle(pick, null), reason });
       }
     }
     return '';
@@ -462,7 +482,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
         st.diceText = value;
         const formula = value.trim();
         if (formula && Roll.validate(formula)) this.#setPick(`dice:${formula}`);
-        else if (formula) ui.notifications.warn(`"${formula}" isn't a dice formula.`);
+        else if (formula) ui.notifications.warn(t('DMMGR.REQUEST.Warning.InvalidFormula', { formula }));
         break;
       }
       default: return;
@@ -561,10 +581,10 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Tick a holder's members in its place, or say why there's nobody to tick. */
   #swap(side, holder, parts) {
     const everyone = parts.flatMap(p => membersIn(holder, p));
-    if (!everyone.length) return ui.notifications.info(`${holder.name} has nobody to add.`);
+    if (!everyone.length) return ui.notifications.info(t('DMMGR.ACTORS.Warning.NoMembers', { name: holder.name }));
     const opposing = this.#opposing(side);
     const members = everyone.filter(a => !opposing.has(a.uuid));
-    if (!members.length) return ui.notifications.info(`Everyone from ${holder.name} is already in the other roll.`);
+    if (!members.length) return ui.notifications.info(t('DMMGR.ACTORS.Warning.AllOpposing', { name: holder.name }));
     for (const a of members) this.dmmRolls.extra.add(a.uuid);
     side.sel = swapForMembers(side.sel, holder.uuid, members.map(a => a.uuid));
     this.dmmRolls.appliedPreset = null;
@@ -670,7 +690,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       ability: hasAbilityChoice(s.picks) ? s.ability : null,
       rows: s.sel.map(actor => ({ actor })),
     }));
-    if (sides.some(s => !s.rows.length)) return ui.notifications.warn('Pick at least one actor to roll.');
+    if (sides.some(s => !s.rows.length)) return ui.notifications.warn(t('DMMGR.REQUEST.Warning.NoActors'));
     const blocked = this.#blocked();
     if (blocked) return ui.notifications.warn(blocked);
     if (isRestPick(sides[0].pick)) return this.#requestRest(parsePick(sides[0].pick).key, actorsOf(st.sides[0]));
@@ -680,7 +700,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     try {
       message = await ChatMessage.implementation.create({
         type: CARD_TYPE,
-        speaker: { alias: 'Roll Request' },
+        speaker: { alias: t('EDITOR.DND5E.Inline.RollRequest') },
         system: {
           mode: st.mode, rollMode: st.rollMode, dc, showDc: dc !== null && st.showDc,
           hideType: st.hideType && sides.every(s => canHideType(s.picks)),

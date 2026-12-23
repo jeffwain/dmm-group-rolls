@@ -57,19 +57,6 @@ export function bestOption(options, modifierOf) {
   return best;
 }
 
-/** "Arcana", "Arcana or History", "Arcana, Investigation or History". */
-export function orList(names) {
-  return orParts(names).map(p => p.text).join('');
-}
-
-/** orList in pieces, so the names can be styled apart from the commas and "or". */
-export function orParts(names) {
-  return names.flatMap((text, i) => {
-    const sep = i === 0 ? [] : [{ text: i === names.length - 1 ? ' or ' : ', ', name: false }];
-    return [...sep, { text, name: true }];
-  });
-}
-
 /** Whether the pick rolls a d20 the card can give advantage to. */
 export function isD20Pick(pick) {
   const { kind, key } = parsePick(pick);
@@ -331,14 +318,6 @@ export function signed(n) {
 /** "a" or "an" before a word, by its first letter. */
 export function article(word) {
   return /^[aeiou]/i.test(String(word ?? '')) ? 'an' : 'a';
-}
-
-/** A short "Who" label for a contest side: "Milton & Eset", "Milton, Eset +2". */
-export function whoLabel(names) {
-  const first = names.map(n => String(n).split(' ')[0]);
-  if (!first.length) return '';
-  if (first.length <= 2) return first.join(' & ');
-  return `${first.slice(0, 2).join(', ')} +${first.length - 2}`;
 }
 
 /**

@@ -33,6 +33,13 @@
   "styles": [
     "styles/group-rolls.css"
   ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "languages/en.json"
+    }
+  ],
   "socket": true,
   "documentTypes": {
     "ChatMessage": {

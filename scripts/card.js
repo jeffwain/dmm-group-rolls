@@ -7,9 +7,10 @@
 import { MODULE_ID, REROLL_SETTING } from './constants.js';
 import {
   canChangeRoll, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick, isDeathPick, isFinalPick, isJudged, isRestPick,
-  marksFor, outcome, parsePick, rowIndex, rowSuccesses, showContestScores, sideOptions, whoLabel,
+  marksFor, outcome, parsePick, rowIndex, rowSuccesses, showContestScores, sideOptions,
 } from './rules.js';
-import { bestOptionFor, cardHeading, modifierLabel, optionLabel } from './catalog.js';
+import { bestOptionFor, cardHeading, contestLead, modifierLabel, optionLabel, whoLabel } from './catalog.js';
+import { plural, t } from './i18n.js';
 import { advantageOf, changeAdvantage, rollFor, setInitiative } from './rolling.js';
 import { canRecord, changeRow, removeRow } from './socket.js';
 
@@ -18,8 +19,8 @@ export const CARD_TYPE = `${MODULE_ID}.rollRequest`;
 const allowReroll = () => game.settings.get(MODULE_ID, REROLL_SETTING);
 
 const MARKS = {
-  success: { kind: 'success', icon: 'fa-check', label: 'Mark success' },
-  fail: { kind: 'fail', icon: 'fa-xmark', label: 'Mark failure' },
+  success: { kind: 'success', icon: 'fa-check', label: 'DMMGR.CARD.Action.MarkSuccess' },
+  fail: { kind: 'fail', icon: 'fa-xmark', label: 'DMMGR.CARD.Action.MarkFailure' },
 };
 
 /** Rows this client is rolling now, so a second click or a re-rendered button can't roll one twice. */
@@ -27,8 +28,8 @@ const rolling = new Set();
 
 /** Why a roll-off or group roll has no result yet. */
 const pendingLabel = (allRolled, isGM) => {
-  if (!allRolled) return 'Waiting on rolls';
-  return isGM ? 'Mark each roll as a success or failure' : 'Waiting on the GM';
+  if (!allRolled) return t('DMMGR.CARD.Summary.WaitingForRolls');
+  return t(isGM ? 'DMMGR.CARD.Summary.MarkRolls' : 'DMMGR.CARD.Summary.WaitingForGM');
 };
 
 /** Built in init: dnd5e's base class exists by then. */
@@ -91,9 +92,8 @@ export function defineCardModel() {
       let summary = null;
       if (this.mode === 'group' && sides[0]) {
         const r = groupResult(plain[0], { need: this.need, score: this.score, step: this.step });
-        const unit = `success${r.need === 1 ? '' : 'es'}`;
-        summary = { text: `${r.value} of ${r.need} ${unit}`, state: r.passed === true ? 'success' : (r.passed === false ? 'fail' : 'pending'),
-          label: r.passed === true ? 'The group succeeds' : (r.passed === false ? 'The group fails' : pendingLabel(allRolled, isGM)) };
+        summary = { text: plural('DMMGR.CARD.Summary.Successes', r.need, { value: r.value }), state: r.passed === true ? 'success' : (r.passed === false ? 'fail' : 'pending'),
+          label: r.passed === true ? t('DMMGR.CARD.Summary.GroupSucceeds') : (r.passed === false ? t('DMMGR.CARD.Summary.GroupFails') : pendingLabel(allRolled, isGM)) };
         if (!isGM && (!this.showDc || this.rollMode !== 'public')) summary = null;
       }
       if (this.mode === 'contest' && sides.length === 2) {
@@ -101,9 +101,10 @@ export function defineCardModel() {
         const names = sides.map(s => s.who);
         const hiddenDc = !this.showDc && plain.some(rows => rows.some(row => row.dc != null));
         const scores = showContestScores({ isGM, hiddenDc, compare: this.compare, pending: r.pending });
-        summary = { text: scores ? `${r.values[0]} vs ${r.values[1]}` : '',
+        summary = { text: scores ? t('DMMGR.ROLL.Versus', { first: r.values[0], second: r.values[1] }) : '',
           state: r.pending ? 'pending' : 'success',
-          label: r.pending ? pendingLabel(allRolled, isGM) : (r.winner === 'tie' ? 'Tie' : r.winner === 'none' ? 'Nobody wins' : `${names[r.winner]} win${sides[r.winner].rows.length > 1 ? '' : 's'}`) };
+          label: r.pending ? pendingLabel(allRolled, isGM) : (r.winner === 'tie' ? t('DMMGR.CARD.Summary.Tie') : r.winner === 'none' ? t('DMMGR.CARD.Summary.NobodyWins')
+            : plural('DMMGR.CARD.Summary.Wins', sides[r.winner].rows.length, { names: names[r.winner] })) };
         if (!isGM && this.rollMode !== 'public') summary = null;
       }
       const remaining = isGM && this.sides.some(side => side.rows.some(row => !row.roll && !row.done));
@@ -121,7 +122,7 @@ export function defineCardModel() {
       const multi = options.length > 1;
       const heading = cardHeading({
         picks: options, ability: side.ability, dc: this.dc, showDc: this.showDc, hideType: this.hideType, isGM,
-        lead: this.mode === 'contest' ? (s === 0 ? 'Roll off' : 'vs') : null,
+        lead: this.mode === 'contest' ? contestLead(s) : null,
       });
       const d20 = isD20Pick(side.pick);
       const rows = side.rows.map((row, r) => {
@@ -145,14 +146,14 @@ export function defineCardModel() {
         })) : [];
         return {
           side: s, index: r,
-          name: actor?.name ?? 'Unknown', img: actor?.img ?? 'icons/svg/mystery-man.svg',
+          name: actor?.name ?? t('COMMON.Unknown'), img: actor?.img ?? 'icons/svg/mystery-man.svg',
           pending: !rolled, canRoll, choices,
           // The GM can type in a result, rolled or not.
           canEdit: isGM && !final,
           used: multi && row.pick ? optionLabel(row.pick, options) : '',
           rested: row.done && !row.roll,
           visible, total: row.roll?.total,
-          advLabel: adv === 'adv' ? 'ADV' : (adv === 'dis' ? 'DIS' : ''),
+          advLabel: adv === 'adv' ? t('DMMGR.CARD.Advantage.Abbreviation') : (adv === 'dis' ? t('DMMGR.CARD.Disadvantage.Abbreviation') : ''),
           canRetro: canChangeRoll({ isGM, isOwner, rolled: !!row.roll, final, allowReroll: allowReroll() }),
           d20, advOn: adv === 'adv', disOn: adv === 'dis',
           canMark: isGM,
@@ -368,12 +369,12 @@ let menuRow = null;
 
 /** Each entry presses the row's own control, so it shows only where that control exists. */
 const ROW_MENU = [
-  { label: 'Reroll', icon: 'fa-dice-d20', control: '[data-mode="reroll"]' },
-  { label: 'Roll with Advantage', icon: 'fa-angles-up', control: '[data-mode="adv"]:not(.is-active)' },
-  { label: 'Remove Advantage', icon: 'fa-angles-up', control: '[data-mode="adv"].is-active' },
-  { label: 'Roll with Disadvantage', icon: 'fa-angles-down', control: '[data-mode="dis"]:not(.is-active)' },
-  { label: 'Remove Disadvantage', icon: 'fa-angles-down', control: '[data-mode="dis"].is-active' },
-  { label: 'Clear Roll', icon: 'fa-eraser', control: '[data-action="dmmClear"]' },
+  { label: 'DMMGR.CARD.Action.Reroll', icon: 'fa-dice-d20', control: '[data-mode="reroll"]' },
+  { label: 'DMMGR.CARD.Action.AddAdvantage', icon: 'fa-angles-up', control: '[data-mode="adv"]:not(.is-active)' },
+  { label: 'DMMGR.CARD.Action.RemoveAdvantage', icon: 'fa-angles-up', control: '[data-mode="adv"].is-active' },
+  { label: 'DMMGR.CARD.Action.AddDisadvantage', icon: 'fa-angles-down', control: '[data-mode="dis"]:not(.is-active)' },
+  { label: 'DMMGR.CARD.Action.RemoveDisadvantage', icon: 'fa-angles-down', control: '[data-mode="dis"].is-active' },
+  { label: 'DMMGR.CARD.Action.ClearRoll', icon: 'fa-eraser', control: '[data-action="dmmClear"]' },
 ];
 
 /** The right-clicked row, if it's in this message. target is the message element. */
@@ -397,7 +398,7 @@ function openEdit(rowEl, message) {
   input.type = 'text';
   input.inputMode = 'numeric';
   input.className = 'dmm-roll-card-edit';
-  input.setAttribute('aria-label', 'Result');
+  input.setAttribute('aria-label', t('TABLE.Result'));
   input.value = message.system.sides[side]?.rows[row]?.roll?.total ?? '';
   const close = () => { input.remove(); rowEl.classList.remove('is-editing'); };
   input.addEventListener('blur', close);
@@ -407,7 +408,7 @@ function openEdit(rowEl, message) {
     event.preventDefault();
     // Accept the true minus sign the card shows as well as a hyphen.
     const text = input.value.trim().replace('\u2212', '-');
-    if (!/^-?\d+$/.test(text)) return ui.notifications.warn('Enter a whole number.');
+    if (!/^-?\d+$/.test(text)) return ui.notifications.warn(t('DMMGR.CARD.Warning.WholeNumber'));
     close();
     message.system.dmmSetTotal(side, row, Number(text));
   });
@@ -420,7 +421,7 @@ function openEdit(rowEl, message) {
 /** getChatMessageContextOptions: the right-clicked row's actions, in their own group below Delete. */
 export function addRowMenuOptions(app, options) {
   options.push({
-    label: 'Edit Result', icon: 'fa-solid fa-pen', group: 'dmm-roll-card-row',
+    label: t('DMMGR.CARD.Action.EditResult'), icon: 'fa-solid fa-pen', group: 'dmm-roll-card-row',
     visible: target => game.user.isGM && !!editableRow(target),
     onClick: (event, target) => {
       const message = messageOf(target);
@@ -431,14 +432,14 @@ export function addRowMenuOptions(app, options) {
   const controlIn = (target, control) => rowIn(target)?.querySelector(`.dmm-roll-card-retro ${control}`) ?? null;
   for (const { label, icon, control } of ROW_MENU) {
     options.push({
-      label, icon: `fa-solid ${icon}`, group: 'dmm-roll-card-row',
+      label: t(label), icon: `fa-solid ${icon}`, group: 'dmm-roll-card-row',
       visible: target => !!controlIn(target, control),
       onClick: (event, target) => controlIn(target, control)?.click(),
     });
   }
   // On any row, rolled or not, so an absent player can't hold up the result.
   options.push({
-    label: 'Remove Character', icon: 'fa-solid fa-user-xmark', group: 'dmm-roll-card-row',
+    label: t('DMMGR.CARD.Action.RemoveCharacter'), icon: 'fa-solid fa-user-xmark', group: 'dmm-roll-card-row',
     visible: target => game.user.isGM && !!rowIn(target),
     onClick: (event, target) => {
       const message = messageOf(target);

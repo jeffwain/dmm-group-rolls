@@ -3,6 +3,7 @@
  * dialogs, so its rest rules and settings all apply.
  */
 import { MODULE_ID } from './constants.js';
+import { t } from './i18n.js';
 
 /**
  * Post the rest request dnd5e posts for a group, for any actors.
@@ -17,7 +18,7 @@ export async function postRestRequest(actors, type, note) {
   const duration = rest.duration[game.settings.get('dnd5e', 'restVariant')];
   return ChatMessage.implementation.create({
     type: 'request',
-    speaker: { alias: 'Rest Request' },
+    speaker: { alias: t('DND5E.REST.Request.Label') },
     flavor: actors[0].createRestFlavor({ type, duration, newDay }),
     content: note ? `<p>${foundry.utils.escapeHTML(note)}</p>` : '',
     system: {

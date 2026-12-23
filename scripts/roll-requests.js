@@ -4,6 +4,7 @@
 import { MODULE_ID, REROLL_SETTING } from './constants.js';
 import { addRowMenuOptions, CARD_TYPE, defineCardModel } from './card.js';
 import { defaultAbility } from './catalog.js';
+import { t } from './i18n.js';
 import { placeLauncher } from './launcher.js';
 import { RollRequestApp } from './request-app.js';
 import { requestToCard } from './rules.js';
@@ -15,16 +16,16 @@ export function registerRollRequests() {
   Hooks.once('init', () => {
     CONFIG.ChatMessage.dataModels[CARD_TYPE] = defineCardModel();
     game.settings.register(MODULE_ID, REPLACE_SETTING, {
-      name: 'Use the roll card for group requests',
-      hint: "Group sheet skill checks, saving throws and Tidy's ability checks post this module's roll card instead of dnd5e's. Rests keep dnd5e's card.",
+      name: 'DMMGR.SETTINGS.ReplaceGroupRequests.name',
+      hint: 'DMMGR.SETTINGS.ReplaceGroupRequests.hint',
       scope: 'world',
       config: true,
       type: Boolean,
       default: true,
     });
     game.settings.register(MODULE_ID, REROLL_SETTING, {
-      name: 'Allow players to reroll',
-      hint: 'Players can clear, reroll and change advantage on roll card rows for actors they own. The GM always can.',
+      name: 'DMMGR.SETTINGS.PlayerReroll.name',
+      hint: 'DMMGR.SETTINGS.PlayerReroll.hint',
       scope: 'world',
       config: true,
       type: Boolean,
@@ -55,7 +56,7 @@ function replaceGroupRequest(message) {
   for (const side of system.sides) {
     if (side.pick.startsWith('skill:')) side.ability ??= defaultAbility(side.pick);
   }
-  ChatMessage.implementation.create({ type: CARD_TYPE, speaker: { alias: 'Roll Request' }, system })
+  ChatMessage.implementation.create({ type: CARD_TYPE, speaker: { alias: t('EDITOR.DND5E.Inline.RollRequest') }, system })
     .catch(err => console.error(`${MODULE_ID} | Couldn't post the roll card for a group request`, err));
   return false;
 }

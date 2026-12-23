@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addToSelection, allowedPatch, article, bestOption, canChangeRoll, canHideType, canSeeResult, contestResult, effectiveDc, groupResult, isD20Pick,
-  isFinalPick, isJudged, isRestPick, keepResult, margin, marksFor, orList, orParts, outcome, parsePick, orderActors, requestToCard, rowIndex, rowSuccesses,
-  showContestScores, sideOptions, signed, swapForMembers, takesDc, togglePick, whoLabel,
+  isFinalPick, isJudged, isRestPick, keepResult, margin, marksFor, outcome, parsePick, orderActors, requestToCard, rowIndex, rowSuccesses,
+  showContestScores, sideOptions, signed, swapForMembers, takesDc, togglePick,
 } from '../scripts/rules.js';
 
 test('togglePick: shift-click adds or removes an option, keeping the last', () => {
@@ -31,20 +31,6 @@ test('bestOption: highest modifier, first on a tie, unknown modifiers lose', () 
   assert.equal(bestOption(['skill:arc', 'skill:inv', 'skill:his'], p => mods[p]), 'skill:inv');
   assert.equal(bestOption(['tool:alchemist', 'skill:arc'], p => mods[p]), 'skill:arc');
   assert.equal(bestOption(['tool:alchemist'], p => mods[p]), 'tool:alchemist');
-});
-
-test('orList joins option names', () => {
-  assert.equal(orList(['Arcana']), 'Arcana');
-  assert.equal(orList(['Arcana', 'History']), 'Arcana or History');
-  assert.equal(orList(['Arcana', 'Investigation', 'History']), 'Arcana, Investigation or History');
-});
-
-test('orParts marks the names apart from the commas and "or"', () => {
-  assert.deepEqual(orParts(['Nature', 'Perception', 'Persuasion']), [
-    { text: 'Nature', name: true }, { text: ', ', name: false }, { text: 'Perception', name: true },
-    { text: ' or ', name: false }, { text: 'Persuasion', name: true },
-  ]);
-  assert.deepEqual(orParts(['Arcana']), [{ text: 'Arcana', name: true }]);
 });
 
 test('parsePick keeps formulas with colons whole', () => {
@@ -120,8 +106,6 @@ test('labels', () => {
   assert.equal(signed(null), '');
   assert.equal(article('Initiative'), 'an');
   assert.equal(article('Deception'), 'a');
-  assert.equal(whoLabel(['Milton Murderhoof', 'Eset Bodil']), 'Milton & Eset');
-  assert.equal(whoLabel(['A x', 'B y', 'C z', 'D w']), 'A, B +2');
 });
 
 test('actor rows: checked in the order they were checked, then pinned, then the rest', () => {

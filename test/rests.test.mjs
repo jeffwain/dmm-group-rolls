@@ -1,5 +1,6 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { i18n } from '../tools/english.mjs';
 import { postRestRequest, restNow } from '../scripts/rests.js';
 
 let created;
@@ -7,7 +8,7 @@ let handled;
 beforeEach(() => {
   created = [];
   handled = [];
-  globalThis.game = { settings: { get: (scope, key) => (`${scope}.${key}` === 'dnd5e.restVariant' ? 'gritty' : null) } };
+  globalThis.game = { i18n, settings: { get: (scope, key) => (`${scope}.${key}` === 'dnd5e.restVariant' ? 'gritty' : null) } };
   globalThis.foundry = { utils: { escapeHTML: s => s.replaceAll('<', '&lt;') } };
   globalThis.CONFIG = { DND5E: {
     restTypes: {

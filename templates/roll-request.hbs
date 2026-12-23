@@ -1,31 +1,31 @@
 {{#*inline "rowPartial"}}
-  <li class="dmm-roll-request-actor {{#if on}}is-on{{/if}} {{#if opposing}}is-opposing{{/if}} {{#if notDowned}}is-not-downed{{/if}}" data-uuid="{{uuid}}" {{#if opposing}}data-tooltip="Already in the other roll"{{/if}}>
+  <li class="dmm-roll-request-actor {{#if on}}is-on{{/if}} {{#if opposing}}is-opposing{{/if}} {{#if notDowned}}is-not-downed{{/if}}" data-uuid="{{uuid}}" {{#if opposing}}data-tooltip="{{localize "DMMGR.ACTORS.Opposing.Tooltip"}}"{{/if}}>
     <input type="checkbox" id="dmm-rr-{{uuid}}" data-action="toggleActor" {{checked (or on opposing)}} {{disabled opposing}}>
     <span class="dmm-roll-request-actor-title">
       <label for="dmm-rr-{{uuid}}" class="dmm-roll-request-actor-name">{{name}}</label>
-      {{#if notDowned}}<i class="dmm-roll-request-actor-dove fa-solid fa-dove" role="img" data-tooltip="I'm not dead yet!" aria-label="I'm not dead yet!"></i>{{/if}}
+      {{#if notDowned}}<i class="dmm-roll-request-actor-dove fa-solid fa-dove" role="img" data-tooltip="{{localize "DMMGR.ACTORS.NotDowned.Tooltip"}}" aria-label="{{localize "DMMGR.ACTORS.NotDowned.Tooltip"}}"></i>{{/if}}
       {{#if (and holder (not (or on opposing)))}}
-        <button type="button" class="dmm-roll-request-actor-kind" data-action="selectMembers" data-tooltip="{{holder.tooltip}}" aria-label="{{holder.tooltip}}"><i class="{{holder.icon}}" inert></i></button>
+        <button type="button" class="dmm-roll-request-actor-kind" data-action="selectMembers" data-tooltip="{{localize holder.tooltip}}" aria-label="{{localize holder.tooltip}}"><i class="{{holder.icon}}" inert></i></button>
       {{/if}}
     </span>
     <span class="dmm-roll-request-actor-mod">{{mod}}</span>
-    <button type="button" class="dmm-roll-request-pin {{#if pinned}}is-on{{/if}}" data-action="pin" aria-label="{{#if pinned}}Unpin{{else}}Pin{{/if}} {{name}}" aria-pressed="{{pinned}}">
+    <button type="button" class="dmm-roll-request-pin {{#if pinned}}is-on{{/if}}" data-action="pin" aria-label="{{#if pinned}}{{localize "DMMGR.ACTORS.Action.Unpin" name=name}}{{else}}{{localize "DMMGR.ACTORS.Action.Pin" name=name}}{{/if}}" aria-pressed="{{pinned}}">
       <i class="{{#if pinned}}fa-solid{{else}}fa-regular{{/if}} fa-star" inert></i>
     </button>
     {{#if parts}}
       <div class="dmm-roll-request-actor-parts">
         {{#each parts}}
-          <button type="button" class="dmm-roll-request-tag" data-action="selectMembers" data-part="{{part}}" aria-label="Replace {{../name}} with its {{label}} ({{count}})" {{disabled (not count)}}><i class="{{icon}}" inert></i> {{label}} ({{count}})</button>
+          <button type="button" class="dmm-roll-request-tag" data-action="selectMembers" data-part="{{part}}" aria-label="{{localize "DMMGR.ACTORS.Action.SwapForMembers" name=../name part=(localize label) count=count}}" {{disabled (not count)}}><i class="{{icon}}" inert></i> {{localize label}} ({{count}})</button>
         {{/each}}
       </div>
     {{/if}}
   </li>
 {{/inline}}
 {{#*inline "dcField"}}
-  <input id="dmm-roll-request-dc" type="text" name="dc" class="dmm-roll-request-inline dmm-roll-request-number {{#if dcDim}}is-dim{{/if}}" value="{{dc}}" inputmode="numeric" aria-label="DC">
+  <input id="dmm-roll-request-dc" type="text" name="dc" class="dmm-roll-request-inline dmm-roll-request-number {{#if dcDim}}is-dim{{/if}}" value="{{dc}}" inputmode="numeric" aria-label="{{localize "DND5E.AbbreviationDC"}}">
   {{#if hasDc}}
     <button type="button" class="dmm-roll-request-eye {{#unless showDc}}is-dim{{/unless}}" data-action="toggleDc" aria-pressed="{{showDc}}"
-      data-tooltip="{{#if showDc}}DC shown to players{{else}}DC hidden from players{{/if}}" aria-label="{{#if showDc}}DC shown to players{{else}}DC hidden from players{{/if}}">
+      data-tooltip="{{#if showDc}}{{localize "DMMGR.REQUEST.DC.Shown"}}{{else}}{{localize "DMMGR.REQUEST.DC.Hidden"}}{{/if}}" aria-label="{{#if showDc}}{{localize "DMMGR.REQUEST.DC.Shown"}}{{else}}{{localize "DMMGR.REQUEST.DC.Hidden"}}{{/if}}">
       <i class="fa-solid {{#if showDc}}fa-eye{{else}}fa-eye-slash{{/if}}" inert></i>
     </button>
   {{/if}}
@@ -44,31 +44,31 @@
       {{#with (lookup preview 0)}}{{> previewWords}}{{/with}}
     {{/if}}
   </div>
-  <button type="button" class="dmm-roll-request-preview-button {{#if hideType}}is-on{{/if}}" data-tooltip="What will a player see?" aria-label="What will a player see?" aria-describedby="dmm-roll-request-preview">
+  <button type="button" class="dmm-roll-request-preview-button {{#if hideType}}is-on{{/if}}" data-tooltip="{{localize "DMMGR.REQUEST.Preview.Tooltip"}}" aria-label="{{localize "DMMGR.REQUEST.Preview.Tooltip"}}" aria-describedby="dmm-roll-request-preview">
     <i class="fa-solid fa-user-question" inert></i>
   </button>
 {{/inline}}
 {{#*inline "nameWords"}}{{#each nameParts}}{{#if name}}<span class="dmm-roll-request-picked">{{text}}</span>{{else}}{{text}}{{/if}}{{/each}}{{/inline}}
 {{!-- In place of the roll's words when a ticked group, encounter or vehicle can't make it. --}}
 {{#*inline "swapWords"}}
-  <span class="dmm-roll-request-name">Did you want to add {{#each swap}}{{#if part}}<button type="button" class="dmm-roll-request-inline" data-action="swapHolders" data-side="{{../side}}" data-part="{{part}}">{{text}}</button>{{else}}{{text}}{{/if}}{{/each}} instead?</span>
+  <span class="dmm-roll-request-name">{{#each swap}}{{#if part}}<button type="button" class="dmm-roll-request-inline" data-action="swapHolders" data-side="{{../side}}" data-part="{{part}}">{{text}}</button>{{else}}{{text}}{{/if}}{{/each}}</span>
 {{/inline}}
 {{#*inline "tagPartial"}}
-  <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="pick" data-pick="{{pick}}" aria-pressed="{{on}}" {{#if unavailable}}aria-disabled="true" data-tooltip="{{unavailable}}"{{/if}}>{{#if icon}}<i class="{{icon}}" inert></i> {{/if}}{{label}}{{#if removable}}<span class="dmm-roll-request-tag-remove" data-remove data-tooltip="Remove option" aria-hidden="true"><i class="fa-solid fa-xmark" inert></i></span>{{/if}}</button>
+  <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="pick" data-pick="{{pick}}" aria-pressed="{{on}}" {{#if unavailable}}aria-disabled="true" data-tooltip="{{unavailable}}"{{/if}}>{{#if icon}}<i class="{{icon}}" inert></i> {{/if}}{{label}}{{#if removable}}<span class="dmm-roll-request-tag-remove" data-remove data-tooltip="{{localize "DMMGR.REQUEST.Action.RemoveOption"}}" aria-hidden="true"><i class="fa-solid fa-xmark" inert></i></span>{{/if}}</button>
 {{/inline}}
 <div class="dmm-roll-request-body">
   <div class="dmm-roll-request-main">
     <aside class="dmm-roll-request-actors">
       <div class="dmm-roll-request-actors-head">
-        <span class="dmm-roll-request-label">Actors</span>
+        <span class="dmm-roll-request-label">{{localize "DOCUMENT.Actors"}}</span>
         <span class="dmm-roll-request-count">{{countLabel}}</span>
       </div>
       <div class="dmm-roll-request-groups {{#if stackGroups}}is-stacked{{/if}}">
         {{#each groupButtons}}
-          <button type="button" class="dmm-roll-request-tag" data-action="selectGroup" data-group="{{group}}" aria-label="{{aria}}" {{#unless ../stackGroups}}data-tooltip="{{label}}"{{/unless}}><i class="{{icon}}" inert></i>{{#if ../stackGroups}} {{label}}{{/if}}</button>
+          <button type="button" class="dmm-roll-request-tag" data-action="selectGroup" data-group="{{group}}" aria-label="{{localize aria}}" {{#unless ../stackGroups}}data-tooltip="{{localize label}}"{{/unless}}><i class="{{icon}}" inert></i>{{#if ../stackGroups}} {{localize label}}{{/if}}</button>
         {{/each}}
       </div>
-      <input type="search" name="query" class="dmm-roll-request-search" value="{{query}}" placeholder="Search actors…" aria-label="Search actors">
+      <input type="search" name="query" class="dmm-roll-request-search" value="{{query}}" placeholder="{{localize "SIDEBAR.Search" types=(localize "DOCUMENT.Actors")}}" aria-label="{{localize "SIDEBAR.Search" types=(localize "DOCUMENT.Actors")}}">
       <ul class="dmm-roll-request-actor-list">
         {{#each actorRows}}{{> rowPartial}}{{/each}}
       </ul>
@@ -76,16 +76,16 @@
 
     <section class="dmm-roll-request-picker">
       <div class="dmm-roll-request-tag-row dmm-roll-request-setting is-first">
-        <span class="dmm-roll-request-label">Type</span>
-        <div class="dmm-roll-request-segment" role="group" aria-label="Roll type">
+        <span class="dmm-roll-request-label">{{localize "DND5E.Type"}}</span>
+        <div class="dmm-roll-request-segment" role="group" aria-label="{{localize "DND5E.ROLL.Description.type"}}">
           {{#each modes}}
-            <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="setMode" data-mode="{{key}}" aria-pressed="{{on}}" {{#if unavailable}}aria-disabled="true" data-tooltip="{{unavailable}}"{{/if}}>{{label}}</button>
+            <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="setMode" data-mode="{{key}}" aria-pressed="{{on}}" {{#if unavailable}}aria-disabled="true" data-tooltip="{{unavailable}}"{{/if}}>{{localize label}}</button>
           {{/each}}
         </div>
         <button type="button" class="dmm-roll-request-switch" role="switch" aria-checked="{{hideDc}}" data-action="toggleIncludeDc"
-          {{#if dcFixed}}aria-disabled="true" data-tooltip="This roll doesn't take a DC"{{/if}}>
+          {{#if dcFixed}}aria-disabled="true" data-tooltip="{{localize "DMMGR.REQUEST.DC.NotTaken"}}"{{/if}}>
           <span class="dmm-roll-request-switch-track" aria-hidden="true"></span>
-          Hide DC
+          {{localize "DMMGR.REQUEST.Action.HideDC"}}
         </button>
       </div>
 
@@ -101,7 +101,7 @@
                 {{else}}
                   <span class="dmm-roll-request-name">{{verb}} {{> nameWords}}</span>
                   {{#if hasAbility}}
-                    <select name="ability" class="dmm-roll-request-inline" data-side="{{index}}" aria-label="Ability">
+                    <select name="ability" class="dmm-roll-request-inline" data-side="{{index}}" aria-label="{{localize "DND5E.Ability"}}">
                       {{#each abilityOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
                     </select>
                   {{/if}}
@@ -111,14 +111,14 @@
             </div>
           {{/each}}
           <div class="dmm-roll-request-contest-line">
-            <span class="dmm-roll-request-label">Winner</span>
+            <span class="dmm-roll-request-label">{{localize "DMMGR.REQUEST.Contest.Winner"}}</span>
             <span class="dmm-roll-request-words">
-              <span>Wins by</span>
-              <select name="compare" class="dmm-roll-request-inline" aria-label="Contest wins by">
-                {{#each compareOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+              <span>{{localize "DMMGR.REQUEST.Contest.WinsBy"}}</span>
+              <select name="compare" class="dmm-roll-request-inline" aria-label="{{localize "DMMGR.REQUEST.Contest.WinsByLabel"}}">
+                {{#each compareOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}
               </select>
               {{#if includeDc}}
-                <label for="dmm-roll-request-dc" class="{{#unless hasDc}}is-dim{{/unless}}">{{compareDcWord}} DC</label>
+                <label for="dmm-roll-request-dc" class="{{#unless hasDc}}is-dim{{/unless}}">{{localize compareDc}}</label>
                 {{> dcField}}
               {{/if}}
             </span>
@@ -134,29 +134,29 @@
           <span class="dmm-roll-request-label">{{lead}}</span>
           <span class="dmm-roll-request-words">
             {{#if includeDc}}
-              <label for="dmm-roll-request-dc" class="{{#unless hasDc}}is-dim{{/unless}}">DC</label>
+              <label for="dmm-roll-request-dc" class="{{#unless hasDc}}is-dim{{/unless}}">{{localize "DND5E.AbbreviationDC"}}</label>
               {{> dcField}}
             {{/if}}
             <span class="dmm-roll-request-name">{{> nameWords}}</span>
             {{#if hasAbility}}
-              <select name="ability" class="dmm-roll-request-inline" aria-label="Ability">
+              <select name="ability" class="dmm-roll-request-inline" aria-label="{{localize "DND5E.Ability"}}">
                 {{#each abilityOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
               </select>
             {{/if}}
             <span>{{kind}}</span>
             {{#if group}}
               <span class="dmm-roll-request-clause">
-                <span>Group needs</span>
-                <input type="text" name="need" class="dmm-roll-request-inline dmm-roll-request-number" value="{{need}}" inputmode="numeric" aria-label="Needed">
-                <span>successes</span>
+                <span>{{localize "DMMGR.REQUEST.Group.Needs"}}</span>
+                <input type="text" name="need" class="dmm-roll-request-inline dmm-roll-request-number" value="{{need}}" inputmode="numeric" aria-label="{{localize "DMMGR.REQUEST.Group.NeededLabel"}}">
+                <span>{{localize "DMMGR.REQUEST.Group.Successes"}}</span>
               </span>
               <span class="dmm-roll-request-clause">
-                <select name="score" class="dmm-roll-request-inline" aria-label="How the group scores">
-                  {{#each scoreOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                <select name="score" class="dmm-roll-request-inline" aria-label="{{localize "DMMGR.REQUEST.Group.ScoreLabel"}}">
+                  {{#each scoreOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}
                 </select>
                 {{#if points}}
-                  <input type="text" name="step" class="dmm-roll-request-inline dmm-roll-request-number" value="{{step}}" inputmode="numeric" aria-label="Margin over the DC">
-                  <span>over the DC</span>
+                  <input type="text" name="step" class="dmm-roll-request-inline dmm-roll-request-number" value="{{step}}" inputmode="numeric" aria-label="{{localize "DMMGR.REQUEST.Group.MarginLabel"}}">
+                  <span>{{localize "DMMGR.REQUEST.Group.OverDC"}}</span>
                 {{/if}}
               </span>
             {{/if}}
@@ -166,69 +166,69 @@
       {{/if}}
 
       <div class="dmm-roll-request-tags">
-        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">Save</span><div class="dmm-roll-request-tag-list">
+        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "DND5E.SavingThrowShort"}}</span><div class="dmm-roll-request-tag-list">
           {{#each saves}}{{> tagPartial}}{{/each}}
         </div></div>
-        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">Check</span><div class="dmm-roll-request-tag-list">
+        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "DND5E.CHECK.Title"}}</span><div class="dmm-roll-request-tag-list">
           {{#each checks}}{{> tagPartial}}{{/each}}
         </div></div>
-        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">Skill</span><div class="dmm-roll-request-tag-list">
+        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "DND5E.Skill"}}</span><div class="dmm-roll-request-tag-list">
           {{#each skills}}{{> tagPartial}}{{/each}}
         </div></div>
-        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">Tool</span><div class="dmm-roll-request-tag-list">
+        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "TYPES.Item.tool"}}</span><div class="dmm-roll-request-tag-list">
           {{#each tools}}{{> tagPartial}}{{/each}}
-          <select name="moreTool" class="dmm-roll-request-tag {{#if moreToolOn}}is-on{{/if}}" aria-label="All tools" {{disabled moreToolsUnavailable}}>
-            <option value="">More tools…</option>
+          <select name="moreTool" class="dmm-roll-request-tag {{#if moreToolOn}}is-on{{/if}}" aria-label="{{localize "DMMGR.REQUEST.Tools.All"}}" {{disabled moreToolsUnavailable}}>
+            <option value="">{{localize "DMMGR.REQUEST.Tools.More"}}</option>
             {{#each moreTools}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
           </select>
         </div></div>
-        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">Dice</span><div class="dmm-roll-request-tag-list">
+        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "DICE.CONFIG.Label"}}</span><div class="dmm-roll-request-tag-list">
           {{#each dice}}{{> tagPartial}}{{/each}}
           <label class="dmm-roll-request-tag dmm-roll-request-dice-input {{#if diceOn}}is-on{{/if}}">
             <i class="fa-solid fa-dice" inert></i>
-            <input type="text" name="diceText" value="{{diceText}}" placeholder="2d6" aria-label="Custom dice formula">
+            <input type="text" name="diceText" value="{{diceText}}" placeholder="2d6" aria-label="{{localize "DMMGR.REQUEST.Dice.Label"}}">
           </label>
         </div></div>
-        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">Other</span><div class="dmm-roll-request-tag-list">
+        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "DND5E.ActionOther"}}</span><div class="dmm-roll-request-tag-list">
           {{#each others}}{{> tagPartial}}{{/each}}
         </div></div>
-        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">Presets</span><div class="dmm-roll-request-tag-list">
+        <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "DND5E.TRANSFORM.Preset.Label"}}</span><div class="dmm-roll-request-tag-list">
           {{#each presets}}
             <span class="dmm-roll-request-segment">
               <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="applyPreset" data-preset="{{id}}">{{label}}</button>
               {{#if confirming}}
-                <span class="dmm-roll-request-confirm">Delete?</span>
-                <button type="button" class="dmm-roll-request-tag" data-action="deletePreset" data-preset="{{id}}">Yes</button>
-                <button type="button" class="dmm-roll-request-tag" data-action="cancelDeletePreset">No</button>
+                <span class="dmm-roll-request-confirm">{{localize "DMMGR.PRESET.Action.ConfirmDelete"}}</span>
+                <button type="button" class="dmm-roll-request-tag" data-action="deletePreset" data-preset="{{id}}">{{localize "COMMON.Yes"}}</button>
+                <button type="button" class="dmm-roll-request-tag" data-action="cancelDeletePreset">{{localize "COMMON.No"}}</button>
               {{else}}
-                <button type="button" class="dmm-roll-request-tag" data-action="askDeletePreset" data-preset="{{id}}" aria-label="Delete preset {{label}}"><i class="fa-solid fa-xmark" inert></i></button>
+                <button type="button" class="dmm-roll-request-tag" data-action="askDeletePreset" data-preset="{{id}}" aria-label="{{localize "DMMGR.PRESET.Action.DeleteNamed" name=label}}"><i class="fa-solid fa-xmark" inert></i></button>
               {{/if}}
             </span>
           {{else}}
-            <span class="dmm-roll-request-tag is-empty">None</span>
+            <span class="dmm-roll-request-tag is-empty">{{localize "COMMON.None"}}</span>
           {{/each}}
         </div></div>
       </div>
 
       <div class="dmm-roll-request-tag-row dmm-roll-request-setting">
-        <span class="dmm-roll-request-label">Visibility</span>
-        <div class="dmm-roll-request-tag-list" role="group" aria-label="Roll visibility">
+        <span class="dmm-roll-request-label">{{localize "SETTINGS.DND5E.VISIBILITY.Name"}}</span>
+        <div class="dmm-roll-request-tag-list" role="group" aria-label="{{localize "CHAT.RollVisibility"}}">
           {{#each rollModes}}
-            <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="setRollMode" data-roll-mode="{{key}}" aria-pressed="{{on}}"><i class="{{icon}}" inert></i> {{label}}</button>
+            <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="setRollMode" data-roll-mode="{{key}}" aria-pressed="{{on}}"><i class="{{icon}}" inert></i> {{localize label}}</button>
           {{/each}}
         </div>
         <button type="button" class="dmm-roll-request-switch" role="switch" aria-checked="{{hideType}}" data-action="toggleHideType"
-          {{#unless typeHideable}}aria-disabled="true" data-tooltip="Only for a single check, save or other d20 roll"{{/unless}}>
+          {{#unless typeHideable}}aria-disabled="true" data-tooltip="{{localize "DMMGR.REQUEST.HideRollType.Unavailable"}}"{{/unless}}>
           <span class="dmm-roll-request-switch-track" aria-hidden="true"></span>
-          Hide roll type from players
+          {{localize "DMMGR.REQUEST.Action.HideRollType"}}
         </button>
       </div>
 
       <div class="dmm-roll-request-tag-row dmm-roll-request-setting">
-        <span class="dmm-roll-request-label">Resolution</span>
-        <div class="dmm-roll-request-segment" role="group" aria-label="Resolution">
+        <span class="dmm-roll-request-label">{{localize "DMMGR.REQUEST.Resolution.Label"}}</span>
+        <div class="dmm-roll-request-segment" role="group" aria-label="{{localize "DMMGR.REQUEST.Resolution.Label"}}">
           {{#each resolutions}}
-            <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="setResolve" data-resolve="{{key}}" aria-pressed="{{on}}" data-tooltip="{{hint}}">{{label}}</button>
+            <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="setResolve" data-resolve="{{key}}" aria-pressed="{{on}}" data-tooltip="{{localize hint}}">{{localize label}}</button>
           {{/each}}
         </div>
       </div>
@@ -236,16 +236,16 @@
   </div>
 
   <footer class="dmm-roll-request-footer">
-    <button type="button" data-action="reset">Reset</button>
+    <button type="button" data-action="reset">{{localize "SETTINGS.UI.ACTIONS.Reset"}}</button>
     {{#if naming}}
-      <input type="text" name="presetName" class="dmm-roll-request-preset-name" placeholder="{{defaultPresetName}}" aria-label="Preset name">
-      <button type="button" data-action="cancelPreset" aria-label="Cancel"><i class="fa-solid fa-xmark" inert></i></button>
-      <button type="button" data-action="savePreset" aria-label="Save preset"><i class="fa-solid fa-floppy-disk" inert></i></button>
+      <input type="text" name="presetName" class="dmm-roll-request-preset-name" placeholder="{{defaultPresetName}}" aria-label="{{localize "DMMGR.PRESET.Name.Label"}}">
+      <button type="button" data-action="cancelPreset" aria-label="{{localize "COMMON.Cancel"}}"><i class="fa-solid fa-xmark" inert></i></button>
+      <button type="button" data-action="savePreset" aria-label="{{localize "DMMGR.PRESET.Action.Save"}}"><i class="fa-solid fa-floppy-disk" inert></i></button>
     {{else}}
-      <button type="button" data-action="startPreset"><i class="fa-solid fa-plus" inert></i> Save preset</button>
+      <button type="button" data-action="startPreset"><i class="fa-solid fa-plus" inert></i> {{localize "DMMGR.PRESET.Action.Save"}}</button>
     {{/if}}
-    <label for="dmm-roll-request-note" class="dmm-roll-request-label">Note</label>
-    <input id="dmm-roll-request-note" type="text" name="note" class="dmm-roll-request-note" value="{{note}}" placeholder="Optional flavor text for the roll card">
-    <button type="button" class="is-primary" data-action="request" {{disabled (not canRequest)}} {{#if blocked}}aria-disabled="true" data-tooltip="{{blocked}}"{{/if}}><i class="fa-solid fa-dice-d20" inert></i> Request Roll in Chat</button>
+    <label for="dmm-roll-request-note" class="dmm-roll-request-label">{{localize "DMMGR.REQUEST.Note.Label"}}</label>
+    <input id="dmm-roll-request-note" type="text" name="note" class="dmm-roll-request-note" value="{{note}}" placeholder="{{localize "DMMGR.REQUEST.Note.Placeholder"}}">
+    <button type="button" class="is-primary" data-action="request" {{disabled (not canRequest)}} {{#if blocked}}aria-disabled="true" data-tooltip="{{blocked}}"{{/if}}><i class="fa-solid fa-dice-d20" inert></i> {{localize "DMMGR.REQUEST.Action.Submit"}}</button>
   </footer>
 </div>

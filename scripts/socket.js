@@ -4,6 +4,7 @@
  * change (see allowedPatch) and applies one change at a time per message.
  */
 import { MODULE_ID, REROLL_SETTING } from './constants.js';
+import { t } from './i18n.js';
 import { allowedPatch, rowIndex } from './rules.js';
 
 const CHANNEL = `module.${MODULE_ID}`;
@@ -22,7 +23,7 @@ export function registerSocket() {
 /** Whether a change can be recorded now; warns when it can't. Ask before rolling. */
 export function canRecord() {
   if (game.user.isGM || game.users.activeGM) return true;
-  ui.notifications.warn('A GM needs to be connected to record this roll.');
+  ui.notifications.warn(t('DMMGR.CARD.Warning.GMNotConnected'));
   return false;
 }
 
