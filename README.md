@@ -84,6 +84,8 @@ The available roll types are as follows:
 
 You can also **save any roll you've created** as a preset which will display at the bottom of the Roll Type list under presets.
 
+To let players choose between several checks or saves in the chat card, `Shift`-click or use the multiselect button to select multiple roll types from the list (e.g. "Roll an Insight, History, or Arcana check.").
+
 <img width="1026" height="598" alt="image" src="https://github.com/user-attachments/assets/b6ed0149-1420-450b-809e-34a7be0aaf30" />
 <img width="1152" height="322" alt="image" src="https://github.com/user-attachments/assets/b404299e-8d6a-4907-bfe2-fff875b1252b" />
 

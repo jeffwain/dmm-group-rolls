@@ -161,6 +161,9 @@
       "Contest": "Contested Roll",
       "Group": "Group Roll"
     },
+    "Multiselect": {
+      "Tooltip": "Shift click to select multiple"
+    },
     "Note": {
       "Label": "Note",
       "Placeholder": "Optional flavor text for the roll card"

@@ -168,7 +168,9 @@
       <div class="dmm-roll-request-tags">
         <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "DND5E.SavingThrowShort"}}</span><div class="dmm-roll-request-tag-list">
           {{#each saves}}{{> tagPartial}}{{/each}}
-        </div></div>
+        </div>
+        <button type="button" class="dmm-roll-request-multiselect {{#if multiselect}}is-on{{/if}}" data-action="toggleMultiselect" aria-pressed="{{multiselect}}" data-tooltip="{{localize "DMMGR.REQUEST.Multiselect.Tooltip"}}" aria-label="{{localize "DMMGR.REQUEST.Multiselect.Tooltip"}}"><i class="fa-solid fa-clone-plus" inert></i></button>
+        </div>
         <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "DND5E.CHECK.Title"}}</span><div class="dmm-roll-request-tag-list">
           {{#each checks}}{{> tagPartial}}{{/each}}
         </div></div>

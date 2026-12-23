@@ -150,6 +150,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       setMode: RollRequestApp.#onSetMode,
       reset: RollRequestApp.#onReset,
       pick: RollRequestApp.#onPick,
+      toggleMultiselect: RollRequestApp.#onToggleMultiselect,
       toggleActor: RollRequestApp.#onToggleActor,
       selectMembers: RollRequestApp.#onSelectMembers,
       swapHolders: RollRequestApp.#onSwapHolders,
@@ -191,7 +192,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     /** Everything this dialog tracks, under one name so none of it collides with ApplicationV2's own properties. */
     this.dmmRolls = {
       draft: RollRequestApp.#initialState(), extra: new Set(), query: '', naming: false,
-      confirm: null, focus: null, appliedPreset: null, stackGroups: false, shift: false,
+      confirm: null, focus: null, appliedPreset: null, stackGroups: false, shift: false, multiselect: false,
       pressed: false, renderDue: false, sending: false,
     };
   }
@@ -318,6 +319,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       swap: swapWords(st.sides[0]),
       // The card can't be posted while a swap is offered, so there's nothing to preview.
       canPreview: !this.#activeSides().some(swapWords),
+      multiselect: this.dmmRolls.multiselect,
       typeHideable, hideType: st.hideType && typeHideable,
       preview: this.#activeSides().map((s, i) => cardHeading({
         picks: s.picks, ability: s.ability, dc: this.#dc(), showDc: st.showDc, hideType: st.hideType && typeHideable,
@@ -425,10 +427,29 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.addEventListener('keydown', event => this.#onKeyDown(event));
     // A select's change event carries no modifier keys, so note Shift as it's
     // pressed, or held while the "More tools…" list is opened.
-    this.element.addEventListener('pointerdown', event => { this.dmmRolls.shift = event.shiftKey; this.#onPress(); });
+    this.element.addEventListener('pointerdown', event => { this.#setShift(event.shiftKey); this.#onPress(); });
+    // On the window, so the multiselect button lights up wherever the focus is.
+    this.#keys = new AbortController();
+    const { signal } = this.#keys;
     for (const type of ['keydown', 'keyup']) {
-      this.element.addEventListener(type, event => { if (event.key === 'Shift') this.dmmRolls.shift = type === 'keydown'; });
+      window.addEventListener(type, event => { if (event.key === 'Shift') this.#setShift(type === 'keydown'); }, { signal, capture: true });
     }
+    // Switching away with Shift held never sends its keyup.
+    window.addEventListener('blur', () => this.#setShift(false), { signal });
+  }
+
+  _onClose(options) {
+    super._onClose(options);
+    this.#keys?.abort();
+  }
+
+  /** Stops the window's key listeners when the dialog closes. */
+  #keys = null;
+
+  /** A class rather than a render, which would replace what's about to be clicked. */
+  #setShift(held) {
+    this.dmmRolls.shift = held;
+    this.element?.classList.toggle('is-shift-held', held);
   }
 
   /**
@@ -475,7 +496,7 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       case 'note': st.note = value; return;
       case 'moreTool':
         if (!value) break;
-        if (this.dmmRolls.shift) this.#togglePick(`tool:${value}`);
+        if (this.dmmRolls.shift || this.dmmRolls.multiselect) this.#togglePick(`tool:${value}`);
         else this.#setPick(`tool:${value}`);
         break;
       case 'diceText': {
@@ -535,13 +556,14 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static #onReset() {
     this.dmmRolls.draft = RollRequestApp.#initialState();
     this.dmmRolls.extra.clear(); this.dmmRolls.query = ''; this.dmmRolls.naming = false; this.dmmRolls.confirm = null; this.dmmRolls.appliedPreset = null;
+    this.dmmRolls.multiselect = false;
     this.render();
   }
 
-  /** Click picks just this roll; shift-click, or a picked tag's ×, adds or removes it as an option. */
+  /** Click picks just this roll; shift-click, multiselect or a picked tag's × adds or removes it as an option. */
   static #onPick(event, target) {
     const pick = target.dataset.pick;
-    const toggle = event.shiftKey || !!event.target.closest('[data-remove]');
+    const toggle = event.shiftKey || this.dmmRolls.multiselect || !!event.target.closest('[data-remove]');
     const side = this.#current;
     // An option already picked can still be taken out.
     const removing = toggle && side.picks.includes(pick);
@@ -550,6 +572,8 @@ export class RollRequestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     else this.#setPick(pick);
     this.render();
   }
+
+  static #onToggleMultiselect() { this.dmmRolls.multiselect = !this.dmmRolls.multiselect; this.render(); }
 
   static #onToggleActor(event, target) {
     const uuid = target.closest('[data-uuid]').dataset.uuid;

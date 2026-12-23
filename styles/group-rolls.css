@@ -15,6 +15,10 @@
   --dmm-rr-on-highlight: light-dark(rgb(255 255 255), rgb(27 26 22));
   /* Pinned stars: Tidy's yellow. */
   --dmm-rr-star: rgb(255 182 42);
+  /* An icon button that's switched on: the maroon in light mode, where the
+     yellow is too pale to read, and Tidy's yellow in dark. */
+  --dmm-rr-lit: light-dark(var(--dmm-rr-accent), var(--dmm-rr-star));
+  --dmm-rr-on-lit: light-dark(var(--dmm-rr-on-accent), rgb(27 26 22));
   /* Inline choices in the sentence, and hover borders: Tidy's darkest gold
      (gold-35) in light mode, its text gold (gold-75) in dark. */
   --dmm-rr-gold: light-dark(rgb(89 77 49), rgb(192 173 129));
@@ -182,6 +186,39 @@
     border-color: var(--dmm-rr-chip-border);
     opacity: 0.5;
     cursor: default;
+  }
+
+  /* ── Roll Request - Multiselect ────────────────────────────────────────── */
+  /* Sized and placed to line up under the preview button. The block margin
+     keeps it from making its row taller than the tags. */
+  .dmm-roll-request-multiselect {
+    flex: none;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    margin-block: -0.125rem;
+    margin-inline-end: 0.375rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--dmm-rr-radius);
+    background: transparent;
+    color: var(--dmm-rr-muted);
+    font-size: 0.9375rem;
+    cursor: var(--cursor-pointer);
+
+    &:where(:hover, :focus-visible) {
+      color: var(--dmm-rr-gold);
+    }
+
+    &:where(.is-on) {
+      background: var(--dmm-rr-lit);
+      color: var(--dmm-rr-on-lit);
+    }
+  }
+
+  /* Lit while Shift is held, as if it were switched on. */
+  &:where(.is-shift-held) .dmm-roll-request-multiselect {
+    background: var(--dmm-rr-lit);
+    color: var(--dmm-rr-on-lit);
   }
 
   /* ── Roll Request - Tag Remove ─────────────────────────────────────────── */
@@ -703,7 +740,7 @@
 
     /* Hide roll type is on: players won't see what the roll is. */
     &:where(.is-on) {
-      color: var(--dmm-rr-star);
+      color: var(--dmm-rr-lit);
       animation: dmm-rr-preview-glow 1.6s ease-in-out infinite alternate;
     }
   }
@@ -711,18 +748,18 @@
   @media (prefers-reduced-motion: reduce) {
     .dmm-roll-request-preview-button:where(.is-on) {
       animation: none;
-      filter: drop-shadow(0 0 0.25rem var(--dmm-rr-star));
+      filter: drop-shadow(0 0 0.25rem var(--dmm-rr-lit));
     }
   }
 
   /* A contest's lines stack, so the button sits in the top corner. */
   .dmm-roll-request-sentence:where(.is-contest) {
-    padding-inline-end: 2.5rem;
+    padding-inline-end: 2.875rem;
 
     > .dmm-roll-request-preview-button {
       position: absolute;
       inset-block-start: 0.5rem;
-      inset-inline-end: 0.5rem;
+      inset-inline-end: 0.875rem;
     }
   }
 
@@ -1146,10 +1183,10 @@
 /* ── Roll Request - Animations ───────────────────────────────────────────── */
 @keyframes dmm-rr-preview-glow {
   from {
-    filter: drop-shadow(0 0 0.125rem oklch(from var(--dmm-rr-star) l c h / 0.4));
+    filter: drop-shadow(0 0 0.125rem oklch(from var(--dmm-rr-lit) l c h / 0.4));
   }
 
   to {
-    filter: drop-shadow(0 0 0.5rem var(--dmm-rr-star));
+    filter: drop-shadow(0 0 0.5rem var(--dmm-rr-lit));
   }
 }
