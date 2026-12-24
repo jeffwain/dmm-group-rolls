@@ -1,3 +1,7 @@
+# v1.3.0
+
+- Cleanup pass on files, comments, organization
+
 # v1.2.1
 
 - Styling fixes
