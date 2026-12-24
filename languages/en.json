@@ -57,11 +57,11 @@
     "Action": {
       "AddAdvantage": "Roll with Advantage",
       "AddDisadvantage": "Roll with Disadvantage",
-      "ChangeRoll": "Change roll",
+      "ChangeRoll": "Change Roll",
       "ClearRoll": "Clear Roll",
       "EditResult": "Edit Result",
-      "MarkFailure": "Mark failure",
-      "MarkSuccess": "Mark success",
+      "MarkFailure": "Mark Failure",
+      "MarkSuccess": "Mark Success",
       "RemoveAdvantage": "Remove Advantage",
       "RemoveCharacter": "Remove Character",
       "RemoveDisadvantage": "Remove Disadvantage",
@@ -107,7 +107,7 @@
     "Action": {
       "ConfirmDelete": "Delete?",
       "DeleteNamed": "Delete preset {name}",
-      "Save": "Save preset"
+      "Save": "Save Preset"
     },
     "Name": {
       "Group": "Group {name}",

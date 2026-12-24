@@ -108,7 +108,7 @@ export function defineCardModel() {
         if (!isGM && this.rollMode !== 'public') summary = null;
       }
       const remaining = isGM && this.sides.some(side => side.rows.some(row => !row.roll && !row.done));
-      return { sides, summary, note: this.note, isGM, remaining, contest: this.mode === 'contest' };
+      return { sides, summary, note: this.note, isGM, remaining };
     }
 
     #plainRow(side, row) {

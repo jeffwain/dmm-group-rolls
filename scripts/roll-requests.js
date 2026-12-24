@@ -6,7 +6,6 @@ import { addRowMenuOptions, CARD_TYPE, defineCardModel } from './card.js';
 import { defaultAbility } from './catalog.js';
 import { t } from './i18n.js';
 import { placeLauncher } from './launcher.js';
-import { RollRequestApp } from './request-app.js';
 import { requestToCard } from './rules.js';
 import { registerSocket } from './socket.js';
 
@@ -60,9 +59,3 @@ function replaceGroupRequest(message) {
     .catch(err => console.error(`${MODULE_ID} | Couldn't post the roll card for a group request`, err));
   return false;
 }
-
-export const rollRequestApi = {
-  open: () => RollRequestApp.open(),
-  cardType: CARD_TYPE,
-  moduleId: MODULE_ID,
-};
