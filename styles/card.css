@@ -1,0 +1,326 @@
+.dmm-roll-card {
+  /* ── Roll Card - Layout ────────────────────────────────────────────────── */
+  display: grid;
+  gap: 0.5rem;
+
+  .dmm-roll-card-side + .dmm-roll-card-side {
+    padding-block-start: 0.375rem;
+    border-block-start: 1px solid var(--dmm-rr-chip-border);
+  }
+
+  .dmm-roll-card-title {
+    margin-block-end: 0.375rem;
+    font-weight: 600;
+  }
+
+  .dmm-roll-card-lead {
+    color: var(--dmm-rr-muted);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Hidden from players */
+  :where(.dmm-roll-card-dc, .dmm-roll-card-name):where(.is-hidden) {
+    color: var(--dmm-rr-dim);
+    font-weight: 400;
+  }
+
+  .dmm-roll-card-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* ── Roll Card - Rows ──────────────────────────────────────────────────── */
+  .dmm-roll-card-row {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-block-size: 2rem;
+  }
+
+  .dmm-roll-card-portrait {
+    flex: none;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border: 0;
+    border-radius: var(--dmm-rr-radius);
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .dmm-roll-card-actor {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ── Roll Card - Options ───────────────────────────────────────────────── */
+  /* Cut off the name before the option. */
+  .dmm-roll-card-actor:where(.is-with-option) {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+  }
+
+  :where(.dmm-roll-card-actor-name, .dmm-roll-card-option) {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dmm-roll-card-option {
+    flex: none;
+    max-inline-size: 50%;
+    color: var(--dmm-rr-muted);
+    font-size: 0.6875rem;
+  }
+
+  .dmm-roll-card-option-select {
+    flex: 0 1 auto;
+    inline-size: auto;
+    min-inline-size: 0;
+    max-inline-size: 9rem;
+    block-size: 1.5rem;
+    padding-block: 0;
+    font-size: 0.75rem;
+  }
+
+  /* ── Roll Card - Edit Result ───────────────────────────────────────────── */
+  .dmm-roll-card-row:where(.is-editing) > :not(.dmm-roll-card-portrait, .dmm-roll-card-actor, .dmm-roll-card-edit) {
+    display: none;
+  }
+
+  .dmm-roll-card-edit {
+    flex: none;
+    inline-size: 3.5rem;
+    block-size: 1.75rem;
+    text-align: center;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  .dmm-roll-card-waiting {
+    color: var(--dmm-rr-muted);
+    font-style: italic;
+  }
+
+  .dmm-roll-card-roll {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: 0;
+    font-size: 0.875rem;
+  }
+
+  /* ── Roll Card - Icon Buttons ──────────────────────────────────────────── */
+  /* Matches Tidy's borderless icon buttons. */
+  :where(.dmm-roll-card-roll, .dmm-roll-card-retro-open, .dmm-roll-card-retro-button, button.dmm-roll-card-mark) {
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: none;
+    transition: none;
+
+    i {
+      transition: none;
+    }
+
+    /* Include :focus to replace dnd5e's gold glow. Module styles come after the
+       system's, so this doesn't need extra specificity. */
+    &:where(:hover, :focus):not(:disabled) {
+      background: light-dark(rgb(0 0 0 / 12%), rgb(0 0 0));
+      box-shadow: none;
+      text-shadow: 0 0 0.375rem light-dark(transparent, rgb(192 173 129));
+    }
+  }
+
+  /* ── Roll Card - Result ────────────────────────────────────────────────── */
+  .dmm-roll-card-total {
+    display: inline-flex;
+    flex: none;
+    align-items: baseline;
+    gap: 0.25rem;
+    color: var(--dmm-rr-text);
+    font-size: 1.0625rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  .dmm-roll-card-total:where(.is-hidden, .is-rested) {
+    color: var(--dmm-rr-muted);
+  }
+
+  .dmm-roll-card-total:where(.is-rested) {
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  .dmm-roll-card-adv {
+    color: var(--dmm-rr-muted);
+    font-size: 0.5625rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  /* The pencil replaces the number on hover. They share a grid cell so the
+     button doesn't change size. */
+  .dmm-roll-card-retro-open {
+    display: grid;
+    place-items: center;
+    min-inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: 0 0.375rem;
+    border-radius: 0.875rem;
+    font-family: inherit;
+    line-height: 1;
+
+    > * {
+      grid-area: 1 / 1;
+    }
+  }
+
+  .dmm-roll-card-total-value {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.25rem;
+  }
+
+  .dmm-roll-card-total-edit {
+    font-size: 0.75rem;
+  }
+
+  .dmm-roll-card-retro-open:where(:hover, :focus-visible) .dmm-roll-card-total-value,
+  .dmm-roll-card-retro-open:where(:not(:hover, :focus-visible)) .dmm-roll-card-total-edit {
+    visibility: hidden;
+  }
+
+  /* ── Roll Card - Controls ──────────────────────────────────────────────── */
+  .dmm-roll-card-retro {
+    display: none;
+    flex: 1;
+    align-items: center;
+    gap: 0.375rem;
+    min-inline-size: 0;
+  }
+
+  .dmm-roll-card-row:where(.is-retro-open) {
+    > :not(.dmm-roll-card-retro) {
+      display: none;
+    }
+
+    > .dmm-roll-card-retro {
+      display: flex;
+    }
+  }
+
+  .dmm-roll-card-retro-buttons {
+    display: flex;
+    flex: none;
+    gap: 0.125rem;
+  }
+
+  .dmm-roll-card-retro-button {
+    --retro-color: var(--dmm-rr-text);
+
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding: 0;
+    color: var(--retro-color);
+  }
+
+  .dmm-roll-card-retro > .dmm-roll-card-retro-button:first-child {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+
+  .dmm-roll-card-retro-button:where(.is-cancel) {
+    --retro-color: var(--dmm-rr-muted);
+  }
+
+  .dmm-roll-card-retro-button:where(.is-advantage) {
+    --retro-color: var(--dmm-rr-success);
+  }
+
+  .dmm-roll-card-retro-button:where(.is-disadvantage) {
+    --retro-color: var(--dmm-rr-fail);
+  }
+
+  .dmm-roll-card-retro-button:where(.is-active) {
+    border-color: var(--retro-color);
+    background: color-mix(in oklch, var(--retro-color) 22%, transparent);
+  }
+
+  /* ── Roll Card - Marks ─────────────────────────────────────────────────── */
+  .dmm-roll-card-marks {
+    display: flex;
+    flex: none;
+  }
+
+  .dmm-roll-card-mark {
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--dmm-rr-muted);
+    opacity: 0.45;
+  }
+
+  .dmm-roll-card-mark:where(.is-on) {
+    opacity: 1;
+  }
+
+  .dmm-roll-card-mark:where(.is-success.is-on) {
+    color: var(--dmm-rr-success);
+  }
+
+  .dmm-roll-card-mark:where(.is-fail.is-on) {
+    color: var(--dmm-rr-fail);
+  }
+
+  button.dmm-roll-card-mark:where(:hover, :focus-visible) {
+    opacity: 1;
+  }
+
+  /* ── Roll Card - Footer ────────────────────────────────────────────────── */
+  .dmm-roll-card-summary {
+    display: flex;
+    justify-content: space-between;
+    padding-block: 0.375rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--dmm-rr-radius);
+    background: var(--dmm-rr-bar);
+    font-weight: 600;
+  }
+
+  .dmm-roll-card-summary:where(.is-success) {
+    color: var(--dmm-rr-success);
+  }
+
+  .dmm-roll-card-summary:where(.is-fail) {
+    color: var(--dmm-rr-fail);
+  }
+
+  .dmm-roll-card-note {
+    margin: 0;
+    color: var(--dmm-rr-muted);
+    font-style: italic;
+  }
+}

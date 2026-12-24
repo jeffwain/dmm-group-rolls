@@ -6,7 +6,7 @@
 npm run verify    # tests, node --check, templates (if handlebars is installed) and stylelint
 ```
 
-Tests cover the pure helpers in `scripts/rules.js` and `scripts/catalog.js`, plus the release tools. Foundry-coupled code is verified in-app.
+The tests cover scoring, permissions, wording and translations. Test the dialog and card in Foundry. The release scripts are tested in their own repo.
 
 ## Translating
 

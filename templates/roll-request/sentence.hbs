@@ -1,0 +1,110 @@
+{{#*inline "dcField"}}
+  <input id="dmm-roll-request-dc" type="text" name="dc" class="dmm-roll-request-inline dmm-roll-request-number {{#if dcDim}}is-dim{{/if}}" value="{{dc}}" inputmode="numeric" aria-label="{{localize "DND5E.AbbreviationDC"}}">
+  {{#if hasDc}}
+    <button type="button" class="dmm-roll-request-eye {{#unless showDc}}is-dim{{/unless}}" data-action="toggleDc" aria-pressed="{{showDc}}"
+      data-tooltip="{{#if showDc}}{{localize "DMMGR.REQUEST.DC.Shown"}}{{else}}{{localize "DMMGR.REQUEST.DC.Hidden"}}{{/if}}" aria-label="{{#if showDc}}{{localize "DMMGR.REQUEST.DC.Shown"}}{{else}}{{localize "DMMGR.REQUEST.DC.Hidden"}}{{/if}}">
+      <i class="fa-solid {{#if showDc}}fa-eye{{else}}fa-eye-slash{{/if}}" inert></i>
+    </button>
+  {{/if}}
+{{/inline}}
+
+{{#*inline "previewWords"}}
+  <span class="dmm-roll-request-label">{{lead}}</span>
+  <span class="dmm-roll-request-words">{{#each parts}}<span>{{text}}</span>{{/each}}</span>
+{{/inline}}
+
+{{!-- Built like the sentence so that it lines up on top of it. --}}
+{{#*inline "previewPartial"}}
+  <div id="dmm-roll-request-preview" class="dmm-roll-request-sentence dmm-roll-request-preview {{#if contest}}is-contest{{/if}}">
+    {{#if contest}}
+      {{#each preview}}<div class="dmm-roll-request-contest-line">{{> previewWords}}</div>{{/each}}
+    {{else}}
+      {{#with (lookup preview 0)}}{{> previewWords}}{{/with}}
+    {{/if}}
+  </div>
+  <button type="button" class="dmm-roll-request-preview-button {{#if hideType}}is-on{{/if}}" data-tooltip="{{localize "DMMGR.REQUEST.Preview.Tooltip"}}" aria-label="{{localize "DMMGR.REQUEST.Preview.Tooltip"}}" aria-describedby="dmm-roll-request-preview">
+    <i class="fa-solid fa-user-question" inert></i>
+  </button>
+{{/inline}}
+
+{{#*inline "nameWords"}}{{#each nameParts}}{{#if name}}<span class="dmm-roll-request-picked">{{text}}</span>{{else}}{{text}}{{/if}}{{/each}}{{/inline}}
+
+{{#*inline "swapWords"}}
+  <span class="dmm-roll-request-name">{{#each swap}}{{#if part}}<button type="button" class="dmm-roll-request-inline" data-action="swapHolders" data-side="{{../side}}" data-part="{{part}}">{{text}}</button>{{else}}{{text}}{{/if}}{{/each}}</span>
+{{/inline}}
+
+{{#if contest}}
+  <div class="dmm-roll-request-sentence is-contest">
+    {{#each sentenceSides}}
+      <div class="dmm-roll-request-contest-line {{#if focused}}is-on{{/if}}" data-action="focusSide" data-side="{{index}}">
+        <span class="dmm-roll-request-label">{{lead}}</span>
+        <span class="dmm-roll-request-words">
+          <button type="button" class="dmm-roll-request-inline" data-action="focusSide" data-side="{{index}}">{{who}}</button>
+          {{#if swap}}
+            {{> swapWords side=index}}
+          {{else}}
+            <span class="dmm-roll-request-name">{{verb}} {{> nameWords}}</span>
+            {{#if hasAbility}}
+              <select name="ability" class="dmm-roll-request-inline" data-side="{{index}}" aria-label="{{localize "DND5E.Ability"}}">
+                {{#each abilityOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+              </select>
+            {{/if}}
+            <span>{{kind}}</span>
+          {{/if}}
+        </span>
+      </div>
+    {{/each}}
+    <div class="dmm-roll-request-contest-line">
+      <span class="dmm-roll-request-label">{{localize "DMMGR.REQUEST.Contest.Winner"}}</span>
+      <span class="dmm-roll-request-words">
+        <span>{{localize "DMMGR.REQUEST.Contest.WinsBy"}}</span>
+        <select name="compare" class="dmm-roll-request-inline" aria-label="{{localize "DMMGR.REQUEST.Contest.WinsByLabel"}}">
+          {{#each compareOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}
+        </select>
+        {{#if includeDc}}
+          <label for="dmm-roll-request-dc" class="{{#unless hasDc}}is-dim{{/unless}}">{{localize compareDc}}</label>
+          {{> dcField}}
+        {{/if}}
+      </span>
+    </div>
+    {{#if canPreview}}{{> previewPartial}}{{/if}}
+  </div>
+{{else if swap}}
+  <div class="dmm-roll-request-sentence">
+    <span class="dmm-roll-request-words">{{> swapWords side=0}}</span>
+  </div>
+{{else}}
+  <div class="dmm-roll-request-sentence">
+    <span class="dmm-roll-request-label">{{lead}}</span>
+    <span class="dmm-roll-request-words">
+      {{#if includeDc}}
+        <label for="dmm-roll-request-dc" class="{{#unless hasDc}}is-dim{{/unless}}">{{localize "DND5E.AbbreviationDC"}}</label>
+        {{> dcField}}
+      {{/if}}
+      <span class="dmm-roll-request-name">{{> nameWords}}</span>
+      {{#if hasAbility}}
+        <select name="ability" class="dmm-roll-request-inline" aria-label="{{localize "DND5E.Ability"}}">
+          {{#each abilityOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      {{/if}}
+      <span>{{kind}}</span>
+      {{#if group}}
+        <span class="dmm-roll-request-clause">
+          <span>{{localize "DMMGR.REQUEST.Group.Needs"}}</span>
+          <input type="text" name="need" class="dmm-roll-request-inline dmm-roll-request-number" value="{{need}}" inputmode="numeric" aria-label="{{localize "DMMGR.REQUEST.Group.NeededLabel"}}">
+          <span>{{localize "DMMGR.REQUEST.Group.Successes"}}</span>
+        </span>
+        <span class="dmm-roll-request-clause">
+          <select name="score" class="dmm-roll-request-inline" aria-label="{{localize "DMMGR.REQUEST.Group.ScoreLabel"}}">
+            {{#each scoreOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}
+          </select>
+          {{#if points}}
+            <input type="text" name="step" class="dmm-roll-request-inline dmm-roll-request-number" value="{{step}}" inputmode="numeric" aria-label="{{localize "DMMGR.REQUEST.Group.MarginLabel"}}">
+            <span>{{localize "DMMGR.REQUEST.Group.OverDC"}}</span>
+          {{/if}}
+        </span>
+      {{/if}}
+    </span>
+    {{> previewPartial}}
+  </div>
+{{/if}}

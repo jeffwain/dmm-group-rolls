@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Foundry VTT module. Tests cover the pure helpers only; Foundry-coupled code is verified in-app.",
   "scripts": {
-    "test": "node --test test/ \"tools/*.test.mjs\"",
+    "test": "node --test",
     "verify": "node tools/verify.mjs",
     "build": "node tools/build.mjs",
     "release": "node tools/release.mjs"

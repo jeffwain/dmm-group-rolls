@@ -1,11 +1,9 @@
 /**
- * A "Request Roll" button for the GM. It sits at the end of the active players
- * list, above dnd5e's bastion button and Item Piles' "Request Trade" when those
- * are there too. With no players list it falls back to its old spot above the
- * bastion button, under the scene controls.
+ * The Request Roll button. Goes in the players list above dnd5e's bastion button and
+ * Item Piles' trade button, or under the scene controls if there's no players list.
  */
 import { t } from './i18n.js';
-import { RollRequestApp } from './request-app.js';
+import { RollRequestApp } from './dialog/request-app.js';
 
 const BUTTON_ID = 'dmm-roll-request-button';
 
@@ -24,11 +22,8 @@ export function placeLauncher() {
 
   const list = document.querySelector('#players-active .players-list');
   if (list) {
-    // The players list isn't faded like the canvas-edge buttons are.
     button.classList.add('is-in-players');
     button.classList.remove('faded-ui');
-    // Whichever of these is in the list goes below us; Item Piles appends its
-    // trade button on each render, so it lands after us either way.
     const below = list.querySelector('#bastion-turn, .item-piles-player-list-trade-button');
     if (below) {
       if (button.nextElementSibling !== below) below.before(button);

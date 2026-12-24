@@ -1,4 +1,4 @@
 export const MODULE_ID = 'dmm-group-rolls';
+export const CARD_TYPE = `${MODULE_ID}.rollRequest`;
 
-/** World setting: players may clear, reroll and change advantage on their own rows. */
 export const REROLL_SETTING = 'allowPlayerReroll';

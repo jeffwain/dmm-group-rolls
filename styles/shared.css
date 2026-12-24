@@ -1,0 +1,30 @@
+/* ── Roll Request - Tokens ───────────────────────────────────────────────── */
+/* Colors come from Tidy's palette. Foundry sets color-scheme per window, so
+   light-dark() follows whichever theme that window is using. */
+:where(.dmm-roll-request, .dmm-roll-card, .dmm-roll-request-launcher) {
+  --dmm-rr-accent: rgb(116 27 43);
+  --dmm-rr-accent-hover: oklch(from var(--dmm-rr-accent) calc(l * 1.2) calc(c * 1.15) h);
+  --dmm-rr-on-accent: rgb(255 255 255);
+  --dmm-rr-highlight: light-dark(rgb(115 99 63), rgb(192 173 129));
+  --dmm-rr-on-highlight: light-dark(rgb(255 255 255), rgb(27 26 22));
+  --dmm-rr-star: rgb(255 182 42);
+  /* Yellow is too pale to read in light mode, so use the maroon. */
+  --dmm-rr-lit: light-dark(var(--dmm-rr-accent), var(--dmm-rr-star));
+  --dmm-rr-on-lit: light-dark(var(--dmm-rr-on-accent), rgb(27 26 22));
+  --dmm-rr-gold: light-dark(rgb(89 77 49), rgb(192 173 129));
+  --dmm-rr-gold-light: light-dark( rgb(89 77 49), rgb(226 208 168));
+  --dmm-rr-panel: light-dark(rgb(248 244 241), rgb(26 27 32));
+  --dmm-rr-bar: light-dark(rgb(241 235 232), rgb(22 24 29));
+  --dmm-rr-chip: light-dark(rgb(253 252 252), rgb(37 40 48));
+  --dmm-rr-chip-border: light-dark(rgb(178 178 178), rgb(75 74 68));
+  --dmm-rr-rule: light-dark(rgb(207 210 218), rgb(48 50 54));
+  --dmm-rr-text: light-dark(rgb(22 24 29), rgb(233 236 245));
+  --dmm-rr-muted: light-dark(rgb(75 74 68), rgb(178 178 178));
+  --dmm-rr-faint: light-dark(rgb(122 122 122), rgb(122 122 122));
+  --dmm-rr-dim: rgb(122 122 122);
+  --dmm-rr-dim-rule: rgb(102 102 102);
+  --dmm-rr-selected-row: light-dark(rgb(253 252 252), rgb(47 50 56));
+  --dmm-rr-success: light-dark(rgb(55 109 71), rgb(59 165 93));
+  --dmm-rr-fail: light-dark(rgb(154 42 48), rgb(203 49 57));
+  --dmm-rr-radius: 0.25rem;
+}

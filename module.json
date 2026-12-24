@@ -31,7 +31,10 @@
     "scripts/module.js"
   ],
   "styles": [
-    "styles/group-rolls.css"
+    "styles/shared.css",
+    "styles/launcher.css",
+    "styles/dialog.css",
+    "styles/card.css"
   ],
   "languages": [
     {

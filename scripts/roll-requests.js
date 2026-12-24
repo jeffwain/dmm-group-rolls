@@ -1,12 +1,10 @@
-/**
- * Roll requests: the GM's Request Roll dialog and the chat card it posts.
- */
-import { MODULE_ID, REROLL_SETTING } from './constants.js';
-import { addRowMenuOptions, CARD_TYPE, defineCardModel } from './card.js';
+import { defineCardModel } from './card/card.js';
+import { addRowMenuOptions } from './card/row-menu.js';
 import { defaultAbility } from './catalog.js';
+import { CARD_TYPE, MODULE_ID, REROLL_SETTING } from './constants.js';
 import { t } from './i18n.js';
 import { placeLauncher } from './launcher.js';
-import { requestToCard } from './rules.js';
+import { requestToCard } from './rules/picks.js';
 import { registerSocket } from './socket.js';
 
 const REPLACE_SETTING = 'replaceGroupRequests';
@@ -35,19 +33,15 @@ export function registerRollRequests() {
     registerSocket();
     placeLauncher();
   });
-  // dnd5e re-adds its bastion button when its settings change; stay above it.
   Hooks.on('renderSceneControls', () => placeLauncher());
-  // Each players render rebuilds the list the button lives in.
   Hooks.on('renderPlayers', () => placeLauncher());
+  // dnd5e adds its bastion button back when these change, so get above it again.
   Hooks.on('updateSetting', setting => { if (setting.key?.startsWith('dnd5e.bastion')) setTimeout(placeLauncher, 0); });
   Hooks.on('preCreateChatMessage', replaceGroupRequest);
   Hooks.on('getChatMessageContextOptions', addRowMenuOptions);
 }
 
-/**
- * Post this module's card in place of a dnd5e group request, and stop dnd5e's.
- * Runs only on the client creating the message.
- */
+/** Swaps a dnd5e group request for our card. Returning false stops dnd5e's. */
 function replaceGroupRequest(message) {
   if (message.type !== 'request' || !game.settings.get(MODULE_ID, REPLACE_SETTING)) return;
   const system = requestToCard(message._source.system ?? {});

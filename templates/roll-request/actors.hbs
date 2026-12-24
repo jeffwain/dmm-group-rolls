@@ -1,0 +1,39 @@
+{{#*inline "rowPartial"}}
+  <li class="dmm-roll-request-actor {{#if on}}is-on{{/if}} {{#if opposing}}is-opposing{{/if}} {{#if notDowned}}is-not-downed{{/if}}" data-uuid="{{uuid}}" {{#if opposing}}data-tooltip="{{localize "DMMGR.ACTORS.Opposing.Tooltip"}}"{{/if}}>
+    <input type="checkbox" id="dmm-rr-{{uuid}}" data-action="toggleActor" {{checked (or on opposing)}} {{disabled opposing}}>
+    <span class="dmm-roll-request-actor-title">
+      <label for="dmm-rr-{{uuid}}" class="dmm-roll-request-actor-name">{{name}}</label>
+      {{#if notDowned}}<i class="dmm-roll-request-actor-dove fa-solid fa-dove" role="img" data-tooltip="{{localize "DMMGR.ACTORS.NotDowned.Tooltip"}}" aria-label="{{localize "DMMGR.ACTORS.NotDowned.Tooltip"}}"></i>{{/if}}
+      {{#if (and holder (not (or on opposing)))}}
+        <button type="button" class="dmm-roll-request-actor-kind" data-action="selectMembers" data-tooltip="{{localize holder.tooltip}}" aria-label="{{localize holder.tooltip}}"><i class="{{holder.icon}}" inert></i></button>
+      {{/if}}
+    </span>
+    <span class="dmm-roll-request-actor-mod">{{mod}}</span>
+    <button type="button" class="dmm-roll-request-pin {{#if pinned}}is-on{{/if}}" data-action="pin" aria-label="{{#if pinned}}{{localize "DMMGR.ACTORS.Action.Unpin" name=name}}{{else}}{{localize "DMMGR.ACTORS.Action.Pin" name=name}}{{/if}}" aria-pressed="{{pinned}}">
+      <i class="{{#if pinned}}fa-solid{{else}}fa-regular{{/if}} fa-star" inert></i>
+    </button>
+    {{#if parts}}
+      <div class="dmm-roll-request-actor-parts">
+        {{#each parts}}
+          <button type="button" class="dmm-roll-request-tag" data-action="selectMembers" data-part="{{part}}" aria-label="{{localize "DMMGR.ACTORS.Action.SwapForMembers" name=../name part=(localize label) count=count}}" {{disabled (not count)}}><i class="{{icon}}" inert></i> {{localize label}} ({{count}})</button>
+        {{/each}}
+      </div>
+    {{/if}}
+  </li>
+{{/inline}}
+
+<aside class="dmm-roll-request-actors">
+  <div class="dmm-roll-request-actors-head">
+    <span class="dmm-roll-request-label">{{localize "DOCUMENT.Actors"}}</span>
+    <span class="dmm-roll-request-count">{{countLabel}}</span>
+  </div>
+  <div class="dmm-roll-request-groups {{#if stackGroups}}is-stacked{{/if}}">
+    {{#each groupButtons}}
+      <button type="button" class="dmm-roll-request-tag" data-action="selectGroup" data-group="{{group}}" aria-label="{{localize aria}}" {{#unless ../stackGroups}}data-tooltip="{{localize label}}"{{/unless}}><i class="{{icon}}" inert></i>{{#if ../stackGroups}} {{localize label}}{{/if}}</button>
+    {{/each}}
+  </div>
+  <input type="search" name="query" class="dmm-roll-request-search" value="{{query}}" placeholder="{{localize "SIDEBAR.Search" types=(localize "DOCUMENT.Actors")}}" aria-label="{{localize "SIDEBAR.Search" types=(localize "DOCUMENT.Actors")}}">
+  <ul class="dmm-roll-request-actor-list">
+    {{#each actorRows}}{{> rowPartial}}{{/each}}
+  </ul>
+</aside>

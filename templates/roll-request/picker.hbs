@@ -1,0 +1,50 @@
+{{#*inline "tagPartial"}}
+  <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="pick" data-pick="{{pick}}" aria-pressed="{{on}}" {{#if unavailable}}aria-disabled="true" data-tooltip="{{unavailable}}"{{/if}}>{{#if icon}}<i class="{{icon}}" inert></i> {{/if}}{{label}}{{#if removable}}<span class="dmm-roll-request-tag-remove" data-remove data-tooltip="{{localize "DMMGR.REQUEST.Action.RemoveOption"}}" aria-hidden="true"><i class="fa-solid fa-xmark" inert></i></span>{{/if}}</button>
+{{/inline}}
+
+<div class="dmm-roll-request-tags">
+  <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "DND5E.SavingThrowShort"}}</span><div class="dmm-roll-request-tag-list">
+    {{#each saves}}{{> tagPartial}}{{/each}}
+  </div>
+  <button type="button" class="dmm-roll-request-multiselect {{#if multiselect}}is-on{{/if}}" data-action="toggleMultiselect" aria-pressed="{{multiselect}}" data-tooltip="{{localize "DMMGR.REQUEST.Multiselect.Tooltip"}}" aria-label="{{localize "DMMGR.REQUEST.Multiselect.Tooltip"}}"><i class="fa-solid fa-clone-plus" inert></i></button>
+  </div>
+  <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "DND5E.CHECK.Title"}}</span><div class="dmm-roll-request-tag-list">
+    {{#each checks}}{{> tagPartial}}{{/each}}
+  </div></div>
+  <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "DND5E.Skill"}}</span><div class="dmm-roll-request-tag-list">
+    {{#each skills}}{{> tagPartial}}{{/each}}
+  </div></div>
+  <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "TYPES.Item.tool"}}</span><div class="dmm-roll-request-tag-list">
+    {{#each tools}}{{> tagPartial}}{{/each}}
+    <select name="moreTool" class="dmm-roll-request-tag {{#if moreToolOn}}is-on{{/if}}" aria-label="{{localize "DMMGR.REQUEST.Tools.All"}}" {{disabled moreToolsUnavailable}}>
+      <option value="">{{localize "DMMGR.REQUEST.Tools.More"}}</option>
+      {{#each moreTools}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </div></div>
+  <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "DICE.CONFIG.Label"}}</span><div class="dmm-roll-request-tag-list">
+    {{#each dice}}{{> tagPartial}}{{/each}}
+    <label class="dmm-roll-request-tag dmm-roll-request-dice-input {{#if diceOn}}is-on{{/if}}">
+      <i class="fa-solid fa-dice" inert></i>
+      <input type="text" name="diceText" value="{{diceText}}" placeholder="2d6" aria-label="{{localize "DMMGR.REQUEST.Dice.Label"}}">
+    </label>
+  </div></div>
+  <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "DND5E.ActionOther"}}</span><div class="dmm-roll-request-tag-list">
+    {{#each others}}{{> tagPartial}}{{/each}}
+  </div></div>
+  <div class="dmm-roll-request-tag-row"><span class="dmm-roll-request-label">{{localize "DND5E.TRANSFORM.Preset.Label"}}</span><div class="dmm-roll-request-tag-list">
+    {{#each presets}}
+      <span class="dmm-roll-request-segment">
+        <button type="button" class="dmm-roll-request-tag {{#if on}}is-on{{/if}}" data-action="applyPreset" data-preset="{{id}}">{{label}}</button>
+        {{#if confirming}}
+          <span class="dmm-roll-request-confirm">{{localize "DMMGR.PRESET.Action.ConfirmDelete"}}</span>
+          <button type="button" class="dmm-roll-request-tag" data-action="deletePreset" data-preset="{{id}}">{{localize "COMMON.Yes"}}</button>
+          <button type="button" class="dmm-roll-request-tag" data-action="cancelDeletePreset">{{localize "COMMON.No"}}</button>
+        {{else}}
+          <button type="button" class="dmm-roll-request-tag" data-action="askDeletePreset" data-preset="{{id}}" aria-label="{{localize "DMMGR.PRESET.Action.DeleteNamed" name=label}}"><i class="fa-solid fa-xmark" inert></i></button>
+        {{/if}}
+      </span>
+    {{else}}
+      <span class="dmm-roll-request-tag is-empty">{{localize "COMMON.None"}}</span>
+    {{/each}}
+  </div></div>
+</div>

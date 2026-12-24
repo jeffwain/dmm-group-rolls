@@ -10,17 +10,18 @@ globalThis.CONFIG = { DND5E: {
   abilities: { wis: { label: 'Wisdom', abbreviation: 'wis' }, dex: { label: 'Dexterity', abbreviation: 'dex' } },
 } };
 globalThis.dnd5e = { documents: { Trait: { keyLabel: key => ({ alchemist: "Alchemist's Supplies", thief: "Thieves' Tools" })[key] } } };
-const { canRoll, cardHeading, notDowned, orList, orParts, toolsOf, whoLabel } = await import('../scripts/catalog.js');
+const { canRoll, highestOption, notDowned, proficientTools } = await import('../scripts/catalog.js');
+const { cardHeading, orList, orParts, whoLabel } = await import('../scripts/wording.js');
 
-test('toolsOf lists tools any selected actor is proficient with', () => {
+test('proficientTools lists tools any selected actor is proficient with', () => {
   const rogue = { system: { tools: { thief: { value: 1 }, alchemist: { value: 0 } } } };
-  assert.deepEqual(toolsOf([rogue]).map(t => t.key), ['thief']);
+  assert.deepEqual(proficientTools([rogue]).map(t => t.key), ['thief']);
 });
 
-test('toolsOf skips a selected actor that has no system data', () => {
+test('proficientTools skips a selected actor that has no system data', () => {
   const rogue = { system: { tools: { thief: { value: 1 } } } };
   const vehicle = { type: 'vehicle', name: 'Longship' };
-  assert.deepEqual(toolsOf([vehicle, rogue]).map(t => t.key), ['thief']);
+  assert.deepEqual(proficientTools([vehicle, rogue]).map(t => t.key), ['thief']);
 });
 
 const PICKS = ['save:dex', 'check:dex', 'skill:prc', 'tool:thief', 'dice:2d6', 'other:death', 'other:init', 'other:conc', 'other:short', 'other:long'];
@@ -108,4 +109,11 @@ test('cardHeading: the GM sees what players do not, flagged hidden', () => {
 test('cardHeading: a hidden type does not apply to several options or dice', () => {
   assert.equal(read({ picks: ['skill:prc', 'skill:arc'], hideType: true }), 'Roll a Perception or Arcana Check');
   assert.equal(read({ picks: ['dice:2d8'], hideType: true }), 'Roll 2d8');
+});
+
+test('highestOption: highest modifier, first on a tie, unknown modifiers lose', () => {
+  const mods = { 'skill:arc': 3, 'skill:inv': 5, 'skill:his': 5, 'tool:alchemist': null };
+  assert.equal(highestOption(['skill:arc', 'skill:inv', 'skill:his'], p => mods[p]), 'skill:inv');
+  assert.equal(highestOption(['tool:alchemist', 'skill:arc'], p => mods[p]), 'skill:arc');
+  assert.equal(highestOption(['tool:alchemist'], p => mods[p]), 'tool:alchemist');
 });

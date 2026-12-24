@@ -1,0 +1,45 @@
+/* ── Roll Request - Launcher ─────────────────────────────────────────────── */
+/* Matches dnd5e's bastion button, which sits below it. */
+.dmm-roll-request-launcher {
+  /* Foundry only sets its light text and dark border colors inside windows,
+     so we need our own out here. */
+  --dmm-launcher-text: rgb(240 240 224);
+  --dmm-launcher-border: rgb(0 0 0);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  inline-size: var(--players-width, 200px);
+  block-size: 2.5rem;
+  margin-block: 0 0.5rem;
+  border: 1px solid var(--dmm-launcher-border);
+  background: rgb(0 0 0 / 80%);
+  color: var(--dmm-launcher-text);
+  pointer-events: all;
+  cursor: var(--cursor-pointer);
+
+  &:hover {
+    border-color: var(--color-shadow-highlight);
+    box-shadow: 0 0 10px var(--color-shadow-highlight);
+  }
+}
+
+/* Matches Item Piles' trade button, with the bastion button's hover. */
+.dmm-roll-request-launcher:where(.is-in-players) {
+  inline-size: 100%;
+  block-size: var(--button-size);
+  margin-block: 0.25rem;
+  border: 1px solid var(--item-piles-border-dark-primary, var(--dmm-launcher-border));
+  background: rgb(60 60 60 / 60%);
+  color: var(--item-piles-text-light-highlight, var(--dmm-launcher-text));
+  font-size: 0.85rem;
+  line-height: inherit;
+
+  &:hover {
+    border-color: var(--color-shadow-highlight);
+    background: rgb(0 0 0 / 80%);
+    box-shadow: 0 0 10px var(--color-shadow-highlight);
+    color: var(--dmm-launcher-text);
+  }
+}

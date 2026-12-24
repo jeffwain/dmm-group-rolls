@@ -1,97 +1,3 @@
-/* ── Roll Request - Tokens ───────────────────────────────────────────────── */
-/* Shared by the Request Roll dialog, its launcher button and the chat card.
-   Values are Tidy 5e's palette. light-dark() follows the color-scheme Foundry
-   sets on each themed window, so each app gets its own light or dark mode. */
-:where(.dmm-roll-request, .dmm-roll-card, .dmm-roll-request-launcher) {
-  /* The primary button: Tidy's theme maroon (dnd5e's maroon). Also outlines
-     the contest line being picked. */
-  --dmm-rr-accent: rgb(116 27 43);
-  --dmm-rr-accent-hover: oklch(from var(--dmm-rr-accent) calc(l * 1.2) calc(c * 1.15) h);
-  --dmm-rr-on-accent: rgb(255 255 255);
-  /* Selections (chips, switch, checkboxes): Tidy's gold-45 with white text in
-     light mode, gold-75 with dark text in dark mode. The dialog's original
-     gold was rgb(201 164 92). */
-  --dmm-rr-highlight: light-dark(rgb(115 99 63), rgb(192 173 129));
-  --dmm-rr-on-highlight: light-dark(rgb(255 255 255), rgb(27 26 22));
-  /* Pinned stars: Tidy's yellow. */
-  --dmm-rr-star: rgb(255 182 42);
-  /* An icon button that's switched on: the maroon in light mode, where the
-     yellow is too pale to read, and Tidy's yellow in dark. */
-  --dmm-rr-lit: light-dark(var(--dmm-rr-accent), var(--dmm-rr-star));
-  --dmm-rr-on-lit: light-dark(var(--dmm-rr-on-accent), rgb(27 26 22));
-  /* Inline choices in the sentence, and hover borders: Tidy's darkest gold
-     (gold-35) in light mode, its text gold (gold-75) in dark. */
-  --dmm-rr-gold: light-dark(rgb(89 77 49), rgb(192 173 129));
-  --dmm-rr-gold-light: light-dark( rgb(89 77 49), rgb(226 208 168));
-  --dmm-rr-panel: light-dark(rgb(248 244 241), rgb(26 27 32));
-  --dmm-rr-bar: light-dark(rgb(241 235 232), rgb(22 24 29));
-  --dmm-rr-chip: light-dark(rgb(253 252 252), rgb(37 40 48));
-  --dmm-rr-chip-border: light-dark(rgb(178 178 178), rgb(75 74 68));
-  --dmm-rr-rule: light-dark(rgb(207 210 218), rgb(48 50 54));
-  --dmm-rr-text: light-dark(rgb(22 24 29), rgb(233 236 245));
-  --dmm-rr-muted: light-dark(rgb(75 74 68), rgb(178 178 178));
-  --dmm-rr-faint: light-dark(rgb(122 122 122), rgb(122 122 122));
-  /* A dimmed DC: Tidy's grey-48 for the text and eye, grey-40 for its
-     dotted underline. */
-  --dmm-rr-dim: rgb(122 122 122);
-  --dmm-rr-dim-rule: rgb(102 102 102);
-  /* Ticked actor rows and the picked contest line: Tidy's lighter card. */
-  --dmm-rr-selected-row: light-dark(rgb(253 252 252), rgb(47 50 56));
-  /* Success and failure: Tidy's green-43 / green-65 and red-60, with a
-     brighter red for dark mode. */
-  --dmm-rr-success: light-dark(rgb(55 109 71), rgb(59 165 93));
-  --dmm-rr-fail: light-dark(rgb(154 42 48), rgb(203 49 57));
-  --dmm-rr-radius: 0.25rem;
-}
-
-/* ── Roll Request - Launcher ─────────────────────────────────────────────── */
-/* Sized and placed like dnd5e's #bastion-turn button, which sits below it. */
-.dmm-roll-request-launcher {
-  /* Dark in both themes, so the text is always light. Foundry only sets its
-     --color-text-light-highlight and --color-border-dark inside old-style
-     windows; out here they would fall back to the theme's text color. */
-  --dmm-launcher-text: rgb(240 240 224);
-  --dmm-launcher-border: rgb(0 0 0);
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  inline-size: var(--players-width, 200px);
-  block-size: 2.5rem;
-  margin-block: 0 0.5rem;
-  border: 1px solid var(--dmm-launcher-border);
-  background: rgb(0 0 0 / 80%);
-  color: var(--dmm-launcher-text);
-  pointer-events: all;
-  cursor: var(--cursor-pointer);
-
-  &:hover {
-    border-color: var(--color-shadow-highlight);
-    box-shadow: 0 0 10px var(--color-shadow-highlight);
-  }
-}
-
-/* In the players list: Item Piles' "Request Trade" look at rest, dnd5e's
-   bastion button hover, and Foundry's button height. */
-.dmm-roll-request-launcher:where(.is-in-players) {
-  inline-size: 100%;
-  block-size: var(--button-size);
-  margin-block: 0.25rem;
-  border: 1px solid var(--item-piles-border-dark-primary, var(--dmm-launcher-border));
-  background: rgb(60 60 60 / 60%);
-  color: var(--item-piles-text-light-highlight, var(--dmm-launcher-text));
-  font-size: 0.85rem;
-  line-height: inherit;
-
-  &:hover {
-    border-color: var(--color-shadow-highlight);
-    background: rgb(0 0 0 / 80%);
-    box-shadow: 0 0 10px var(--color-shadow-highlight);
-    color: var(--dmm-launcher-text);
-  }
-}
-
 .dmm-roll-request {
   /* ── Roll Request - Window ─────────────────────────────────────────────── */
   .window-content {
@@ -101,14 +7,13 @@
     font-size: 0.8125rem;
   }
 
-  /* Body controls only: the header buttons carry their Font Awesome icon on
-     the button itself, so a font reset there blanks the icon. */
+  /* Window header buttons need their own font or the icons disappear. */
   :where(.window-content) :is(button, select, input) {
     font: inherit;
   }
 
-  /* Foundry sizes every select and text input to the full row at a fixed
-     height; these sit inline, so they take their content's size instead. */
+  /* Foundry makes selects and inputs full width with a fixed height. Undo that
+     since ours sit inline. */
   :where(.window-content) :where(select, input[type="text"], input[type="search"]) {
     --input-background-color: var(--dmm-rr-chip);
     --input-border-color: var(--dmm-rr-chip-border);
@@ -169,7 +74,6 @@
     font-weight: 600;
   }
 
-  /* A placeholder in an empty row, not a control. */
   .dmm-roll-request-tag:where(.is-empty) {
     border-style: dotted;
     background: transparent;
@@ -181,7 +85,6 @@
     border-color: var(--dmm-rr-gold);
   }
 
-  /* A roll the ticked actors can't make. A picked one keeps its highlight. */
   .dmm-roll-request-tag:where(:disabled, [aria-disabled="true"]) {
     border-color: var(--dmm-rr-chip-border);
     opacity: 0.5;
@@ -189,8 +92,7 @@
   }
 
   /* ── Roll Request - Multiselect ────────────────────────────────────────── */
-  /* Sized and placed to line up under the preview button. The block margin
-     keeps it from making its row taller than the tags. */
+  /* The negative margin keeps this from making its row taller than the tags. */
   .dmm-roll-request-multiselect {
     flex: none;
     inline-size: 1.75rem;
@@ -215,14 +117,12 @@
     }
   }
 
-  /* Lit while Shift is held, as if it were switched on. */
   &:where(.is-shift-held) .dmm-roll-request-multiselect {
     background: var(--dmm-rr-lit);
     color: var(--dmm-rr-on-lit);
   }
 
   /* ── Roll Request - Tag Remove ─────────────────────────────────────────── */
-  /* The × on each picked tag while several options are picked. */
   .dmm-roll-request-tag-remove {
     display: inline-grid;
     place-items: center;
@@ -271,7 +171,6 @@
 
   /* ── Roll Request - Actors ─────────────────────────────────────────────── */
   .dmm-roll-request-actors {
-    /* The group buttons and the search box share one height. */
     --dmm-rr-actors-control: 1.75rem;
 
     display: flex;
@@ -304,7 +203,6 @@
     }
   }
 
-  /* Few actors: room for one full-width button per line, with its label. */
   .dmm-roll-request-groups:where(.is-stacked) {
     grid-template-columns: minmax(0, 1fr);
 
@@ -313,7 +211,7 @@
     }
   }
 
-  /* Foundry sizes inputs through --input-height, so set both. */
+  /* Foundry sizes inputs with --input-height, so we need both. */
   .dmm-roll-request-search {
     --input-height: var(--dmm-rr-actors-control);
 
@@ -345,8 +243,7 @@
     padding-inline: 0.25rem;
     border-radius: var(--dmm-rr-radius);
 
-    /* Foundry draws its checkbox at --checkbox-size, not the box's own size,
-       so shrink that too or the glyph spills out of the row. */
+    /* Foundry sizes the checkmark separately from the checkbox. */
     input {
       --checkbox-size: 1rem;
       --checkbox-checked-color: var(--dmm-rr-highlight);
@@ -363,7 +260,6 @@
     background: var(--dmm-rr-selected-row);
   }
 
-  /* In a contest, an actor already ticked for the other roll. */
   .dmm-roll-request-actor:where(.is-opposing) {
     > :is(input, .dmm-roll-request-actor-title, .dmm-roll-request-actor-mod) {
       opacity: 0.5;
@@ -371,7 +267,6 @@
     }
   }
 
-  /* The name, then a vehicle or group icon that ticks its members. */
   .dmm-roll-request-actor-title {
     display: flex;
     align-items: center;
@@ -392,8 +287,6 @@
     }
   }
 
-  /* A ticked vehicle, group or encounter: buttons under its name that swap it
-     for its members. */
   .dmm-roll-request-actor-parts {
     display: flex;
     flex-wrap: wrap;
@@ -422,7 +315,6 @@
     font-size: 0.6875rem;
   }
 
-  /* Ticked for a death save, but above 0 HP. */
   .dmm-roll-request-actor:where(.is-not-downed) .dmm-roll-request-actor-name {
     color: var(--dmm-rr-faint);
   }
@@ -448,15 +340,13 @@
   }
 
   /* ── Roll Request - Sentence ───────────────────────────────────────────── */
-  /* The request read back as one sentence; its controls are inline words. */
-  /* Type, the sentence, the pickers, Visibility, Resolution: one row each. */
+  /* Type, sentence, roll picker, visibility, resolution */
   .dmm-roll-request-picker {
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr) auto auto;
     min-inline-size: 0;
   }
 
-  /* The label keeps its column, like the tag rows; only the words wrap. */
   .dmm-roll-request-sentence {
     display: flex;
     gap: 0.75rem;
@@ -479,7 +369,6 @@
     }
   }
 
-  /* Stretch so each line, and its focus box, spans the column. */
   .dmm-roll-request-sentence:where(.is-contest) {
     flex-direction: column;
     align-items: stretch;
@@ -487,7 +376,6 @@
     padding-inline: 0.5rem;
   }
 
-  /* Every line of the sentence, text and controls alike, is this tall. */
   .dmm-roll-request-words {
     --dmm-rr-line: 1.3125rem;
 
@@ -515,7 +403,6 @@
     border-radius: var(--dmm-rr-radius);
   }
 
-  /* The two rolls' lines; clicking one picks which roll the lists apply to. */
   .dmm-roll-request-contest-line:where([data-action]:not(.is-on)) {
     cursor: var(--cursor-pointer);
 
@@ -556,24 +443,20 @@
     text-align: center;
   }
 
-  /* Plain text, not inline-flex like its neighbours: as flex items the
-     ", " and " or " between names would lose their spaces. */
+  /* Flex would eat the spaces around the commas and "or" between names. */
   .dmm-roll-request-name {
     display: block;
 
-    /* Foundry makes buttons display: flex, which would put each on its own line. */
+    /* Foundry makes buttons display: flex, which puts each on its own line. */
     .dmm-roll-request-inline {
       display: inline-flex;
     }
   }
 
-  /* The roll's own name(s) in the sentence: gold, but not a control. */
   .dmm-roll-request-picked {
     color: var(--dmm-rr-gold-light);
   }
 
-  /* A group's "needs N successes" and its scoring choice each wrap as one
-     piece, onto a new line only when they don't fit. */
   .dmm-roll-request-clause {
     display: inline-flex;
     flex: none;
@@ -592,7 +475,7 @@
     color: var(--dmm-rr-gold);
   }
 
-  /* :is() so this outranks the gold on .dmm-roll-request-inline. */
+  /* Uses :is() to beat the gold on .dmm-roll-request-inline. */
   :is(.dmm-roll-request-inline, .dmm-roll-request-eye, label):where(.is-dim) {
     border-block-end-color: var(--dmm-rr-dim-rule);
     color: var(--dmm-rr-dim);
@@ -643,7 +526,6 @@
   }
 
   /* ── Roll Request - Setting Rows ───────────────────────────────────────── */
-  /* Type at the top; Visibility and Resolution under the pickers. */
   .dmm-roll-request-setting {
     align-items: center;
     padding-block: 0.5rem;
@@ -714,10 +596,8 @@
   }
 
   /* ── Roll Request - Player Preview ─────────────────────────────────────── */
-  /* Hovering or focusing the button lays the card's top line, as players see
-     it, over the sentence. The preview reuses the sentence's classes, so its
-     text lands in the same place; the sentence keeps its space, so nothing
-     moves. The preview lets the pointer through, so the hover holds. */
+  /* The player preview sits right on top of the sentence and shows on hover.
+     Hiding the sentence with visibility keeps its space so nothing jumps. */
   .dmm-roll-request-sentence:where(:not(.dmm-roll-request-preview)) {
     position: relative;
   }
@@ -738,7 +618,6 @@
       color: var(--dmm-rr-gold);
     }
 
-    /* Hide roll type is on: players won't see what the roll is. */
     &:where(.is-on) {
       color: var(--dmm-rr-lit);
       animation: dmm-rr-preview-glow 1.6s ease-in-out infinite alternate;
@@ -752,7 +631,6 @@
     }
   }
 
-  /* A contest's lines stack, so the button sits in the top corner. */
   .dmm-roll-request-sentence:where(.is-contest) {
     padding-inline-end: 2.875rem;
 
@@ -776,8 +654,8 @@
   }
 
   .dmm-roll-request-sentence:where(:has(> .dmm-roll-request-preview-button:is(:hover, :focus-visible))) {
-    /* Foundry gives buttons a 0.5s transition on every property, which would
-       keep them visible that long; hide at once. */
+    /* Foundry's 0.5s button transition would leave the sentence showing
+       through the preview. */
     > :not(.dmm-roll-request-preview, .dmm-roll-request-preview-button) {
       visibility: hidden;
 
@@ -840,343 +718,6 @@
     button:where(:disabled, [aria-disabled="true"]) {
       opacity: 0.5;
     }
-  }
-}
-
-.dmm-roll-card {
-  /* ── Roll Card - Layout ────────────────────────────────────────────────── */
-  display: grid;
-  gap: 0.5rem;
-
-  .dmm-roll-card-side + .dmm-roll-card-side {
-    padding-block-start: 0.375rem;
-    border-block-start: 1px solid var(--dmm-rr-chip-border);
-  }
-
-  /* Inline text, so a long title wraps word by word after the lead and DC. */
-  .dmm-roll-card-title {
-    margin-block-end: 0.375rem;
-    font-weight: 600;
-  }
-
-  .dmm-roll-card-lead {
-    color: var(--dmm-rr-muted);
-    font-size: 0.6875rem;
-    font-weight: 400;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  /* What players don't see, as the GM sees it. */
-  :where(.dmm-roll-card-dc, .dmm-roll-card-name):where(.is-hidden) {
-    color: var(--dmm-rr-dim);
-    font-weight: 400;
-  }
-
-  .dmm-roll-card-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  /* ── Roll Card - Rows ──────────────────────────────────────────────────── */
-  /* Portrait, name, then the result (or the controls) at the end. */
-  .dmm-roll-card-row {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    min-block-size: 2rem;
-  }
-
-  .dmm-roll-card-portrait {
-    flex: none;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    border: 0;
-    border-radius: var(--dmm-rr-radius);
-    object-fit: cover;
-    object-position: top;
-  }
-
-  .dmm-roll-card-actor {
-    flex: 1;
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* ── Roll Card - Options ───────────────────────────────────────────────── */
-  /* With several options: a chooser before the roll button, then the option
-     rolled after the name. */
-  /* The option takes up to half the space; the name gets the rest and is cut first. */
-  .dmm-roll-card-actor:where(.is-with-option) {
-    display: flex;
-    align-items: baseline;
-    gap: 0.25rem;
-  }
-
-  :where(.dmm-roll-card-actor-name, .dmm-roll-card-option) {
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .dmm-roll-card-option {
-    flex: none;
-    max-inline-size: 50%;
-    color: var(--dmm-rr-muted);
-    font-size: 0.6875rem;
-  }
-
-  .dmm-roll-card-option-select {
-    flex: 0 1 auto;
-    inline-size: auto;
-    min-inline-size: 0;
-    max-inline-size: 9rem;
-    block-size: 1.5rem;
-    padding-block: 0;
-    font-size: 0.75rem;
-  }
-
-  /* ── Roll Card - Edit Result ───────────────────────────────────────────── */
-  /* The GM's field in place of the result, from the row's right-click menu. */
-  .dmm-roll-card-row:where(.is-editing) > :not(.dmm-roll-card-portrait, .dmm-roll-card-actor, .dmm-roll-card-edit) {
-    display: none;
-  }
-
-  .dmm-roll-card-edit {
-    flex: none;
-    inline-size: 3.5rem;
-    block-size: 1.75rem;
-    text-align: center;
-    font-size: 1rem;
-    font-variant-numeric: tabular-nums;
-    font-weight: 700;
-  }
-
-  .dmm-roll-card-waiting {
-    color: var(--dmm-rr-muted);
-    font-style: italic;
-  }
-
-  .dmm-roll-card-roll {
-    display: grid;
-    place-items: center;
-    flex: none;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    padding: 0;
-    font-size: 0.875rem;
-  }
-
-  /* ── Roll Card - Icon Buttons ──────────────────────────────────────────── */
-  /* Tidy's borderless icon buttons: no border or shadow, a circle on hover
-     (black at 12% in light mode, solid black with a gold glow in dark). */
-  :where(.dmm-roll-card-roll, .dmm-roll-card-retro-open, .dmm-roll-card-retro-button, button.dmm-roll-card-mark) {
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    box-shadow: none;
-    transition: none;
-
-    i {
-      transition: none;
-    }
-
-    /* :focus too, to replace dnd5e's gold focus glow. Foundry puts module CSS
-       in a later layer than the system's, so no extra specificity is needed. */
-    &:where(:hover, :focus):not(:disabled) {
-      background: light-dark(rgb(0 0 0 / 12%), rgb(0 0 0));
-      box-shadow: none;
-      text-shadow: 0 0 0.375rem light-dark(transparent, rgb(192 173 129));
-    }
-  }
-
-  /* ── Roll Card - Result ────────────────────────────────────────────────── */
-  .dmm-roll-card-total {
-    display: inline-flex;
-    flex: none;
-    align-items: baseline;
-    gap: 0.25rem;
-    color: var(--dmm-rr-text);
-    font-size: 1.0625rem;
-    font-variant-numeric: tabular-nums;
-    font-weight: 700;
-  }
-
-  .dmm-roll-card-total:where(.is-hidden, .is-rested) {
-    color: var(--dmm-rr-muted);
-  }
-
-  .dmm-roll-card-total:where(.is-rested) {
-    font-size: 0.875rem;
-    font-weight: 400;
-  }
-
-  .dmm-roll-card-adv {
-    color: var(--dmm-rr-muted);
-    font-size: 0.5625rem;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-  }
-
-  /* When the viewer may change the roll, the total is the button that opens
-     the controls. Hovered, a pencil takes the number's place; both share one
-     cell so the button keeps the number's width. */
-  .dmm-roll-card-retro-open {
-    display: grid;
-    place-items: center;
-    min-inline-size: 1.75rem;
-    block-size: 1.75rem;
-    padding: 0 0.375rem;
-    border-radius: 0.875rem;
-    font-family: inherit;
-    line-height: 1;
-
-    > * {
-      grid-area: 1 / 1;
-    }
-  }
-
-  .dmm-roll-card-total-value {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.25rem;
-  }
-
-  .dmm-roll-card-total-edit {
-    font-size: 0.75rem;
-  }
-
-  .dmm-roll-card-retro-open:where(:hover, :focus-visible) .dmm-roll-card-total-value,
-  .dmm-roll-card-retro-open:where(:not(:hover, :focus-visible)) .dmm-roll-card-total-edit {
-    visibility: hidden;
-  }
-
-  /* ── Roll Card - Controls ──────────────────────────────────────────────── */
-  /* Replace the row while open. Remove (GM) or the portrait, then the name,
-     then the buttons, spaced like the row so the name doesn't move. */
-  .dmm-roll-card-retro {
-    display: none;
-    flex: 1;
-    align-items: center;
-    gap: 0.375rem;
-    min-inline-size: 0;
-  }
-
-  .dmm-roll-card-row:where(.is-retro-open) {
-    > :not(.dmm-roll-card-retro) {
-      display: none;
-    }
-
-    > .dmm-roll-card-retro {
-      display: flex;
-    }
-  }
-
-  .dmm-roll-card-retro-buttons {
-    display: flex;
-    flex: none;
-    gap: 0.125rem;
-  }
-
-  .dmm-roll-card-retro-button {
-    --retro-color: var(--dmm-rr-text);
-
-    display: grid;
-    place-items: center;
-    flex: none;
-    inline-size: 1.5rem;
-    block-size: 1.5rem;
-    padding: 0;
-    color: var(--retro-color);
-  }
-
-  .dmm-roll-card-retro > .dmm-roll-card-retro-button:first-child {
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-  }
-
-  .dmm-roll-card-retro-button:where(.is-cancel) {
-    --retro-color: var(--dmm-rr-muted);
-  }
-
-  .dmm-roll-card-retro-button:where(.is-advantage) {
-    --retro-color: var(--dmm-rr-success);
-  }
-
-  .dmm-roll-card-retro-button:where(.is-disadvantage) {
-    --retro-color: var(--dmm-rr-fail);
-  }
-
-  .dmm-roll-card-retro-button:where(.is-active) {
-    border-color: var(--retro-color);
-    background: color-mix(in oklch, var(--retro-color) 22%, transparent);
-  }
-
-  /* ── Roll Card - Marks ─────────────────────────────────────────────────── */
-  /* Only the mark gets a colour. The GM's unlit marks stay grey. */
-  .dmm-roll-card-marks {
-    display: flex;
-    flex: none;
-  }
-
-  .dmm-roll-card-mark {
-    display: grid;
-    place-items: center;
-    inline-size: 1.5rem;
-    block-size: 1.5rem;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--dmm-rr-muted);
-    opacity: 0.45;
-  }
-
-  .dmm-roll-card-mark:where(.is-on) {
-    opacity: 1;
-  }
-
-  .dmm-roll-card-mark:where(.is-success.is-on) {
-    color: var(--dmm-rr-success);
-  }
-
-  .dmm-roll-card-mark:where(.is-fail.is-on) {
-    color: var(--dmm-rr-fail);
-  }
-
-  button.dmm-roll-card-mark:where(:hover, :focus-visible) {
-    opacity: 1;
-  }
-
-  /* ── Roll Card - Footer ────────────────────────────────────────────────── */
-  .dmm-roll-card-summary {
-    display: flex;
-    justify-content: space-between;
-    padding-block: 0.375rem;
-    padding-inline: 0.5rem;
-    border-radius: var(--dmm-rr-radius);
-    background: var(--dmm-rr-bar);
-    font-weight: 600;
-  }
-
-  .dmm-roll-card-summary:where(.is-success) {
-    color: var(--dmm-rr-success);
-  }
-
-  .dmm-roll-card-summary:where(.is-fail) {
-    color: var(--dmm-rr-fail);
-  }
-
-  .dmm-roll-card-note {
-    margin: 0;
-    color: var(--dmm-rr-muted);
-    font-style: italic;
   }
 }
 

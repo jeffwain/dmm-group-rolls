@@ -4,7 +4,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { BORROWED, ENGLISH, i18n } from '../tools/english.mjs';
 import { plural } from '../scripts/i18n.js';
 
-const read = dir => readdirSync(new URL(`../${dir}/`, import.meta.url))
+const read = dir => readdirSync(new URL(`../${dir}/`, import.meta.url), { recursive: true })
+  .filter(name => /\.(js|hbs)$/.test(name))
   .map(name => ({ name: `${dir}/${name}`, text: readFileSync(new URL(`../${dir}/${name}`, import.meta.url), 'utf8') }));
 const files = [...read('scripts'), ...read('templates')];
 const used = new Set(files.flatMap(f => f.text.match(/DMMGR(\.\w+)+/g) ?? []));
